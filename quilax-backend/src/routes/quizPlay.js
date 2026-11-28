@@ -150,6 +150,13 @@ router.post("/enroll/:quizId", auth, requireMoneyEligibility("QUIZ_ENTRY"), asyn
         }
       }
 
+      console.info("quiz.enroll.join-start", {
+        quizId,
+        userId,
+        runId: run?.id || null,
+        alreadyEnrolled,
+        balance,
+      });
       return res.json({
         success: true,
         enrollment,
@@ -178,6 +185,14 @@ router.post("/enroll/:quizId", auth, requireMoneyEligibility("QUIZ_ENTRY"), asyn
       orderBy: { scheduledAt: "asc" },
     });
 
+    console.info("quiz.enroll.ok", {
+      quizId,
+      userId,
+      alreadyEnrolled,
+      lobbyOpen,
+      runId: lobbyOpen ? run?.id : null,
+      balance,
+    });
     return res.json({
       success: true,
       enrollment,
@@ -409,6 +424,11 @@ router.post("/:quizRunId/join", auth, async (req, res) => {
     });
 
     if (joinResult.alreadyJoined) {
+      console.info("quiz.join.already", {
+        quizRunId,
+        userId: user.id,
+        totalPrizeCredits: joinResult.totalPrizeCredits,
+      });
       return res.json({
         joined: true,
         alreadyJoined: true,
@@ -452,6 +472,13 @@ router.post("/:quizRunId/join", auth, async (req, res) => {
       totalDistributedPreview,
     });
 
+    console.info("quiz.join.ok", {
+      quizRunId,
+      userId: user.id,
+      joinPosition: joinResult.joinPosition,
+      totalPrizeCredits: joinResult.totalPrizeCredits,
+      alreadyPaid,
+    });
     return res.json({
       joined: true,
       joinPosition: joinResult.joinPosition,
@@ -504,6 +531,18 @@ router.get("/:quizRunId/state", auth, async (req, res) => {
       if (rows?.[0]) question = { ...question, imageUrl: rows[0].imageUrl || null };
     } catch {
       /* ignore stale client */
+    }
+
+    // Never leak the correct answer while players are still answering / reading.
+    const revealCorrect =
+      run.phase === "QUESTION_CORRECTION" ||
+      run.phase === "QUESTION_RANKING" ||
+      run.phase === "FINISHED";
+    if (!revealCorrect && Array.isArray(question.answers)) {
+      question = {
+        ...question,
+        answers: question.answers.map(({ isCorrect, ...rest }) => rest),
+      };
     }
   }
 
