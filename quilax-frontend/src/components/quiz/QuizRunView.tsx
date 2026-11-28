@@ -8,6 +8,7 @@ import {
   Image,
   ScrollView,
   Modal,
+  Platform,
 } from 'react-native';
 import Animated, {
   FadeIn,
@@ -322,8 +323,16 @@ export default function QuizRunView({ runId }: QuizRunViewProps) {
     }
   }, [numericRunId, phase, setHideTabBar]);
 
+  // Web-only: RN sets global.window but has no addEventListener — that threw
+  // "undefined is not a function" on every native join (Hermes).
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (
+      Platform.OS !== 'web' ||
+      typeof window === 'undefined' ||
+      typeof window.addEventListener !== 'function'
+    ) {
+      return undefined;
+    }
     const clearKick = () => {
       if (offlineKickTimer.current) {
         clearTimeout(offlineKickTimer.current);
