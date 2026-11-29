@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, TextInput, StyleSheet, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { AppScreen, AppHeader, AppSection, AppCard, AppPlaceholder } from '@/components/ui/AppScreen';
 import { Colors, Spacing, sora } from '@/constants/theme';
 import { adminGet, adminPost } from '@/lib/adminApi';
@@ -18,6 +19,7 @@ type Deposit = {
 
 export default function AdminManualDepositsScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [deposits, setDeposits] = useState<Deposit[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -36,11 +38,11 @@ export default function AdminManualDepositsScreen() {
         router.replace('/(admin-auth)/login' as any);
         return;
       }
-      setError(e?.message || 'No se pudo cargar depositos');
+      setError(e?.message || t('adminPanel.deposits.loadError'));
     } finally {
       setLoading(false);
     }
-  }, [router]);
+  }, [router, t]);
 
   useEffect(() => {
     void load();
@@ -55,7 +57,8 @@ export default function AdminManualDepositsScreen() {
       });
       setDeposits((prev) => prev.filter((d) => d.id !== id));
     } catch (e: any) {
-      setError(e?.message || `No se pudo ${type === 'confirm' ? 'confirmar' : 'rechazar'}`);
+      const action = type === 'confirm' ? t('adminPanel.deposits.confirm').toLowerCase() : t('adminPanel.deposits.reject').toLowerCase();
+      setError(e?.message || t('adminPanel.deposits.actionError', { action }));
     } finally {
       setBusyId(null);
     }
@@ -63,23 +66,44 @@ export default function AdminManualDepositsScreen() {
 
   return (
     <AppScreen>
-      <AppHeader title="Depositos Manuales" subtitle="Confirmacion de transferencias" showBack />
-      <AppSection title="Pendientes">
-        {loading ? <AppCard><Text style={styles.muted}>Cargando...</Text></AppCard> : null}
+      <AppHeader
+        title={t('adminPanel.deposits.title')}
+        subtitle={t('adminPanel.deposits.subtitle')}
+        showBack
+      />
+      <AppSection title={t('adminPanel.deposits.sectionTitle')}>
+        {loading ? <AppCard><Text style={styles.muted}>{t('adminPanel.deposits.loading')}</Text></AppCard> : null}
         {error ? <AppCard><Text style={styles.error}>{error}</Text></AppCard> : null}
         {!loading && deposits.length === 0 ? (
-          <AppPlaceholder text="No hay depositos pendientes." actionLabel="Recargar" onAction={() => void load()} />
+          <AppPlaceholder
+            text={t('adminPanel.deposits.empty')}
+            actionLabel={t('adminPanel.deposits.reload')}
+            onAction={() => void load()}
+          />
         ) : null}
         {deposits.map((d) => (
           <AppCard key={d.id}>
-            <Text style={styles.title}>Ref: {d.reference || `#${d.id}`}</Text>
-            <Text style={styles.meta}>User: @{d.user?.username || 'n/a'} · {d.user?.email || '-'}</Text>
-            <Text style={styles.meta}>EUR: {d.amountEur} · Creditos: {d.creditsRequested}</Text>
-            <Text style={styles.meta}>Creado: {new Date(d.createdAt).toLocaleString()}</Text>
+            <Text style={styles.title}>
+              {t('adminPanel.deposits.reference')}: {d.reference || `#${d.id}`}
+            </Text>
+            <Text style={styles.meta}>
+              {t('adminPanel.deposits.userLabel')}: @{d.user?.username || 'n/a'} · {d.user?.email || '-'}
+            </Text>
+            <Text style={styles.meta}>
+              {t('adminPanel.deposits.eurCredits', {
+                eur: d.amountEur,
+                credits: d.creditsRequested,
+              })}
+            </Text>
+            <Text style={styles.meta}>
+              {t('adminPanel.deposits.createdAt', {
+                date: new Date(d.createdAt).toLocaleString(),
+              })}
+            </Text>
             <TextInput
               value={noteById[d.id] || ''}
               onChangeText={(v) => setNoteById((prev) => ({ ...prev, [d.id]: v }))}
-              placeholder="Nota admin (opcional)"
+              placeholder={t('adminPanel.deposits.adminNotePlaceholder')}
               style={styles.input}
             />
             <View style={styles.row}>
@@ -87,13 +111,13 @@ export default function AdminManualDepositsScreen() {
                 style={[styles.btn, styles.btnOk, busyId === d.id && styles.btnDisabled]}
                 onPress={() => void act(d.id, 'confirm')}
               >
-                <Text style={styles.btnText}>Confirmar</Text>
+                <Text style={styles.btnText}>{t('adminPanel.deposits.confirm')}</Text>
               </Pressable>
               <Pressable
                 style={[styles.btn, styles.btnDanger, busyId === d.id && styles.btnDisabled]}
                 onPress={() => void act(d.id, 'reject')}
               >
-                <Text style={styles.btnText}>Rechazar</Text>
+                <Text style={styles.btnText}>{t('adminPanel.deposits.reject')}</Text>
               </Pressable>
             </View>
           </AppCard>

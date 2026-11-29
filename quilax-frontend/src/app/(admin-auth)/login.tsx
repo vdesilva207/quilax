@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Text, TextInput, StyleSheet } from 'react-native';
+import { Text, TextInput, StyleSheet, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { AppScreen, AppHeader, AppSection, AppCard } from '@/components/ui/AppScreen';
 import { Colors, Spacing, sora } from '@/constants/theme';
 import { API_BASE_URL } from '@/lib/api';
-import { setAdminSession } from '@/lib/adminSession';
+import { getAdminToken, setAdminSession } from '@/lib/adminSession';
 
 async function post(path: string, body: unknown) {
   const res = await fetch(`${API_BASE_URL}${path}`, {
@@ -21,6 +22,7 @@ async function post(path: string, body: unknown) {
 
 export default function AdminLoginScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [secretPassword, setSecretPassword] = useState('');
@@ -39,7 +41,7 @@ export default function AdminLoginScreen() {
       await post('/admin-auth/check-admin', { email });
       const secret = await post('/admin-auth/verify-secret', { secretPassword });
       if (!secret?.verified && !secret?.success) {
-        throw new Error('Contraseña secreta incorrecta');
+        throw new Error(t('adminPanel.login.secretInvalid'));
       }
       const login = await post('/admin-auth/login', { email, password });
       if (login?.token) {
@@ -48,12 +50,16 @@ export default function AdminLoginScreen() {
         return;
       }
       if (!login?.requiresTwoFactor || !login?.userId) {
-        throw new Error('Login admin incompleto');
+        throw new Error(t('adminPanel.login.incomplete'));
       }
       setPendingUserId(Number(login.userId));
-      setHint(login?.setupRequired ? 'Configura o usa tu 2FA para continuar.' : 'Introduce el codigo 2FA.');
+      setHint(
+        login?.setupRequired
+          ? t('adminPanel.login.twoFactorSetupHint')
+          : t('adminPanel.login.twoFactorHint')
+      );
     } catch (e: any) {
-      setError(e?.message || 'No se pudo iniciar sesion');
+      setError(e?.message || t('adminPanel.login.errorGeneric'));
     } finally {
       setBusy(false);
     }
@@ -69,31 +75,41 @@ export default function AdminLoginScreen() {
         token: twoFactorCode.trim(),
       });
       const token = verify?.token;
-      if (!token) throw new Error('2FA invalido');
+      if (!token) throw new Error(t('adminPanel.login.twoFactorInvalid'));
       await setAdminSession(token, email);
       router.replace('/(admin)' as any);
     } catch (e: any) {
-      setError(e?.message || 'Codigo 2FA incorrecto');
+      setError(e?.message || t('adminPanel.login.twoFactorInvalid'));
     } finally {
       setBusy(false);
     }
   };
 
+  React.useEffect(() => {
+    (async () => {
+      const token = await getAdminToken();
+      if (token) router.replace('/(admin)' as any);
+    })();
+  }, [router]);
+
   return (
     <AppScreen>
-      <AppHeader title="Panel Admin" subtitle="Acceso interno Quilax" />
-      <AppSection title="Login">
+      <AppHeader
+        title={t('adminPanel.login.title')}
+        subtitle={t('adminPanel.login.subtitle')}
+      />
+      <AppSection title={t('adminPanel.login.sectionTitle')}>
         <AppCard>
-          <Text style={styles.label}>Email admin</Text>
+          <Text style={styles.label}>{t('adminPanel.login.emailLabel')}</Text>
           <TextInput
             value={email}
             onChangeText={setEmail}
             autoCapitalize="none"
             keyboardType="email-address"
-            placeholder="admin@quilax.com"
+            placeholder={t('adminPanel.login.emailPlaceholder')}
             style={styles.input}
           />
-          <Text style={styles.label}>Password personal</Text>
+          <Text style={styles.label}>{t('adminPanel.login.passwordLabel')}</Text>
           <TextInput
             value={password}
             onChangeText={setPassword}
@@ -101,25 +117,31 @@ export default function AdminLoginScreen() {
             placeholder="********"
             style={styles.input}
           />
-          <Text style={styles.label}>Secret del panel</Text>
+          <Text style={styles.label}>{t('adminPanel.login.secretLabel')}</Text>
           <TextInput
             value={secretPassword}
             onChangeText={setSecretPassword}
             secureTextEntry
-            placeholder="Secret compartido"
+            placeholder={t('adminPanel.login.secretPlaceholder')}
             style={styles.input}
           />
-          <Text onPress={onLogin} style={[styles.button, busy && styles.buttonDisabled]}>
-            {busy ? 'Entrando...' : 'Continuar'}
-          </Text>
+          <Pressable
+            disabled={busy}
+            onPress={onLogin}
+            style={[styles.button, busy && styles.buttonDisabled]}
+          >
+            <Text style={styles.buttonText}>
+              {busy ? t('adminPanel.login.continuing') : t('adminPanel.login.continue')}
+            </Text>
+          </Pressable>
           {hint ? <Text style={styles.hint}>{hint}</Text> : null}
           {error ? <Text style={styles.error}>{error}</Text> : null}
         </AppCard>
       </AppSection>
       {pendingUserId ? (
-        <AppSection title="Verificacion 2FA">
+        <AppSection title={t('adminPanel.login.twoFactorTitle')}>
           <AppCard>
-            <Text style={styles.label}>Codigo de Google Authenticator</Text>
+            <Text style={styles.label}>{t('adminPanel.login.twoFactorLabel')}</Text>
             <TextInput
               value={twoFactorCode}
               onChangeText={setTwoFactorCode}
@@ -127,9 +149,17 @@ export default function AdminLoginScreen() {
               placeholder="123456"
               style={styles.input}
             />
-            <Text onPress={onVerify2FA} style={[styles.button, busy && styles.buttonDisabled]}>
-              {busy ? 'Verificando...' : 'Verificar 2FA'}
-            </Text>
+            <Pressable
+              disabled={busy}
+              onPress={onVerify2FA}
+              style={[styles.button, busy && styles.buttonDisabled]}
+            >
+              <Text style={styles.buttonText}>
+                {busy
+                  ? t('adminPanel.login.twoFactorVerifying')
+                  : t('adminPanel.login.twoFactorVerify')}
+              </Text>
+            </Pressable>
           </AppCard>
         </AppSection>
       ) : null}
@@ -156,14 +186,13 @@ const styles = StyleSheet.create({
     color: Colors.light.text,
   },
   button: {
-    ...sora(700),
     marginTop: Spacing.three,
     backgroundColor: Colors.light.primary,
-    color: '#fff',
-    textAlign: 'center',
     borderRadius: 10,
     paddingVertical: 12,
+    alignItems: 'center',
   },
+  buttonText: { ...sora(700), color: '#fff' },
   buttonDisabled: {
     opacity: 0.6,
   },

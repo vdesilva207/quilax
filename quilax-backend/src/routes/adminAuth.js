@@ -69,9 +69,16 @@ router.post("/verify-secret", async (req, res) => {
     const adminAccess = await prisma.adminAccess.findFirst();
 
     if (!adminAccess) {
-      // Si no existe, crear con la contraseña por defecto
-      const defaultPassword = "SoyPeruana6767.el207";
-      const hashedPassword = await bcrypt.hash(defaultPassword, 10);
+      // Bootstrap one-time secret from env (never hardcode production secrets).
+      const bootstrapSecret = process.env.ADMIN_PANEL_INITIAL_SECRET;
+      if (!bootstrapSecret) {
+        return res.status(503).json({
+          success: false,
+          error:
+            "Secret admin no inicializado. Configura ADMIN_PANEL_INITIAL_SECRET en el backend.",
+        });
+      }
+      const hashedPassword = await bcrypt.hash(bootstrapSecret, 10);
 
       const newAdminAccess = await prisma.adminAccess.create({
         data: {

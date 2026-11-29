@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { AppScreen, AppHeader, AppSection, AppCard, AppPlaceholder } from '@/components/ui/AppScreen';
 import { Colors, Spacing, sora } from '@/constants/theme';
 import { adminGet, adminPost } from '@/lib/adminApi';
@@ -18,6 +19,7 @@ type InboxMessage = {
 
 export default function AdminInboxScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [messages, setMessages] = useState<InboxMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -34,11 +36,11 @@ export default function AdminInboxScreen() {
         router.replace('/(admin-auth)/login' as any);
         return;
       }
-      setError(e?.message || 'No se pudo cargar inbox');
+      setError(e?.message || t('adminPanel.inbox.loadError'));
     } finally {
       setLoading(false);
     }
-  }, [router]);
+  }, [router, t]);
 
   useEffect(() => {
     void load();
@@ -49,34 +51,44 @@ export default function AdminInboxScreen() {
       await adminPost(`/admin/messages/inbox/${id}/read`, {});
       setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, status: 'READ' } : m)));
     } catch (e: any) {
-      setError(e?.message || 'No se pudo marcar como leido');
+      setError(e?.message || t('adminPanel.inbox.markReadError'));
     }
   };
 
   return (
     <AppScreen>
-      <AppHeader title="Inbox Admin" subtitle="Mensajes de usuarios" showBack />
-      <AppSection title="Bandeja">
-        {loading ? <AppCard><Text style={styles.muted}>Cargando mensajes...</Text></AppCard> : null}
+      <AppHeader
+        title={t('adminPanel.inbox.title')}
+        subtitle={t('adminPanel.inbox.subtitle')}
+        showBack
+      />
+      <AppSection title={t('adminPanel.inbox.sectionTitle')}>
+        {loading ? <AppCard><Text style={styles.muted}>{t('adminPanel.inbox.loading')}</Text></AppCard> : null}
         {error ? <AppCard><Text style={styles.error}>{error}</Text></AppCard> : null}
         {!loading && messages.length === 0 ? (
-          <AppPlaceholder text="No hay mensajes pendientes." actionLabel="Recargar" onAction={() => void load()} />
+          <AppPlaceholder
+            text={t('adminPanel.inbox.empty')}
+            actionLabel={t('adminPanel.inbox.reload')}
+            onAction={() => void load()}
+          />
         ) : null}
         {messages.map((m) => (
           <AppCard key={m.id}>
             <View style={styles.rowBetween}>
-              <Text style={styles.subject}>{m.subject || '(Sin asunto)'}</Text>
+              <Text style={styles.subject}>{m.subject || t('adminPanel.inbox.noSubject')}</Text>
               <Text style={[styles.badge, m.status === 'READ' ? styles.badgeRead : styles.badgeUnread]}>
                 {m.status}
               </Text>
             </View>
-            <Text style={styles.meta}>@{m.username} · user #{m.userId}</Text>
+            <Text style={styles.meta}>
+              {t('adminPanel.inbox.userLabel')}: @{m.username} · #{m.userId}
+            </Text>
             <Text style={styles.message}>{m.message}</Text>
             <View style={styles.rowBetween}>
               <Text style={styles.time}>{new Date(m.createdAt).toLocaleString()}</Text>
               {m.status !== 'READ' ? (
                 <Pressable style={styles.readBtn} onPress={() => void markRead(m.id)}>
-                  <Text style={styles.readBtnText}>Marcar leido</Text>
+                  <Text style={styles.readBtnText}>{t('adminPanel.inbox.markRead')}</Text>
                 </Pressable>
               ) : null}
             </View>

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Text, TextInput, StyleSheet, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { AppScreen, AppHeader, AppSection, AppCard, AppPlaceholder } from '@/components/ui/AppScreen';
 import { Colors, sora } from '@/constants/theme';
 import { adminGet, adminPost } from '@/lib/adminApi';
@@ -17,6 +18,7 @@ type Withdraw = {
 
 export default function AdminManualWithdrawsScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [withdraws, setWithdraws] = useState<Withdraw[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -35,11 +37,11 @@ export default function AdminManualWithdrawsScreen() {
         router.replace('/(admin-auth)/login' as any);
         return;
       }
-      setError(e?.message || 'No se pudo cargar retiros');
+      setError(e?.message || t('adminPanel.withdraws.loadError'));
     } finally {
       setLoading(false);
     }
-  }, [router]);
+  }, [router, t]);
 
   useEffect(() => {
     void load();
@@ -54,7 +56,7 @@ export default function AdminManualWithdrawsScreen() {
       });
       setWithdraws((prev) => prev.filter((w) => w.id !== id));
     } catch (e: any) {
-      setError(e?.message || 'No se pudo completar retiro');
+      setError(e?.message || t('adminPanel.withdraws.completeError'));
     } finally {
       setBusyId(null);
     }
@@ -62,32 +64,52 @@ export default function AdminManualWithdrawsScreen() {
 
   return (
     <AppScreen>
-      <AppHeader title="Retiros Manuales" subtitle="Pagos IBAN pendientes" showBack />
-      <AppSection title="Solicitudes">
-        {loading ? <AppCard><Text style={styles.muted}>Cargando...</Text></AppCard> : null}
+      <AppHeader
+        title={t('adminPanel.withdraws.title')}
+        subtitle={t('adminPanel.withdraws.subtitle')}
+        showBack
+      />
+      <AppSection title={t('adminPanel.withdraws.sectionTitle')}>
+        {loading ? <AppCard><Text style={styles.muted}>{t('adminPanel.withdraws.loading')}</Text></AppCard> : null}
         {error ? <AppCard><Text style={styles.error}>{error}</Text></AppCard> : null}
         {!loading && withdraws.length === 0 ? (
-          <AppPlaceholder text="No hay retiros REQUESTED." actionLabel="Recargar" onAction={() => void load()} />
+          <AppPlaceholder
+            text={t('adminPanel.withdraws.empty')}
+            actionLabel={t('adminPanel.withdraws.reload')}
+            onAction={() => void load()}
+          />
         ) : null}
         {withdraws.map((w) => (
           <AppCard key={w.id}>
-            <Text style={styles.title}>Retiro #{w.id}</Text>
-            <Text style={styles.meta}>User: @{w.user?.username || 'n/a'} · {w.user?.email || '-'}</Text>
-            <Text style={styles.meta}>Nombre: {w.user?.fullName || '-'}</Text>
-            <Text style={styles.meta}>Importe: {w.amount}</Text>
-            <Text style={styles.meta}>IBAN: {w.iban || '-'}</Text>
-            <Text style={styles.meta}>Creado: {new Date(w.createdAt).toLocaleString()}</Text>
+            <Text style={styles.title}>{t('adminPanel.withdraws.withdrawId', { id: w.id })}</Text>
+            <Text style={styles.meta}>
+              {t('adminPanel.withdraws.userLabel')}: @{w.user?.username || 'n/a'} · {w.user?.email || '-'}
+            </Text>
+            <Text style={styles.meta}>
+              {t('adminPanel.withdraws.nameLabel', { name: w.user?.fullName || '-' })}
+            </Text>
+            <Text style={styles.meta}>
+              {t('adminPanel.withdraws.amountLabel', { amount: w.amount })}
+            </Text>
+            <Text style={styles.meta}>
+              {t('adminPanel.withdraws.ibanLabel', { iban: w.iban || '-' })}
+            </Text>
+            <Text style={styles.meta}>
+              {t('adminPanel.withdraws.createdAt', {
+                date: new Date(w.createdAt).toLocaleString(),
+              })}
+            </Text>
             <TextInput
               value={noteById[w.id] || ''}
               onChangeText={(v) => setNoteById((prev) => ({ ...prev, [w.id]: v }))}
-              placeholder="Nota admin (opcional)"
+              placeholder={t('adminPanel.withdraws.adminNotePlaceholder')}
               style={styles.input}
             />
             <Pressable
               style={[styles.btn, busyId === w.id && styles.btnDisabled]}
               onPress={() => void complete(w.id)}
             >
-              <Text style={styles.btnText}>Marcar como completado</Text>
+              <Text style={styles.btnText}>{t('adminPanel.withdraws.complete')}</Text>
             </Pressable>
           </AppCard>
         ))}

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { AppScreen, AppHeader, AppSection, AppCard } from '@/components/ui/AppScreen';
 import { Colors, Spacing, sora } from '@/constants/theme';
 import { adminGet } from '@/lib/adminApi';
@@ -20,6 +21,7 @@ type Dashboard = {
 
 export default function AdminDashboardScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(true);
@@ -38,11 +40,11 @@ export default function AdminDashboardScreen() {
         router.replace('/(admin-auth)/login' as any);
         return;
       }
-      setError(e?.message || 'No se pudo cargar dashboard');
+      setError(e?.message || t('adminPanel.dashboard.loadError'));
     } finally {
       setLoading(false);
     }
-  }, [router]);
+  }, [router, t]);
 
   useEffect(() => {
     void load();
@@ -55,43 +57,50 @@ export default function AdminDashboardScreen() {
 
   return (
     <AppScreen>
-      <AppHeader title="Admin Quilax" subtitle={email ? `Sesion: ${email}` : 'Panel operativo'} />
-      <AppSection title="Acciones rapidas">
+      <AppHeader
+        title={t('adminPanel.dashboard.title')}
+        subtitle={
+          email
+            ? t('adminPanel.dashboard.sessionPrefix', { email })
+            : t('adminPanel.dashboard.subtitle')
+        }
+      />
+      <AppSection title={t('adminPanel.dashboard.quickActions')}>
         <View style={styles.row}>
-          <QuickButton label="Inbox" onPress={() => router.push('/(admin)/inbox' as any)} />
+          <QuickButton label={t('adminPanel.dashboard.inbox')} onPress={() => router.push('/(admin)/inbox' as any)} />
           <QuickButton
-            label="Depositos"
+            label={t('adminPanel.dashboard.deposits')}
             onPress={() => router.push('/(admin)/manual-deposits' as any)}
           />
         </View>
         <View style={styles.row}>
           <QuickButton
-            label="Retiros"
+            label={t('adminPanel.dashboard.withdraws')}
             onPress={() => router.push('/(admin)/manual-withdraws' as any)}
           />
-          <QuickButton label="Salir" onPress={onLogout} danger />
+          <QuickButton label={t('adminPanel.dashboard.logout')} onPress={onLogout} danger />
         </View>
       </AppSection>
 
-      <AppSection title="Metricas de hoy">
+      <AppSection title={t('adminPanel.dashboard.metricsTitle')}>
         <AppCard>
-          {loading ? <Text style={styles.muted}>Cargando dashboard...</Text> : null}
+          {loading ? <Text style={styles.muted}>{t('adminPanel.dashboard.loading')}</Text> : null}
           {error ? <Text style={styles.error}>{error}</Text> : null}
           {dashboard ? (
             <View style={styles.metrics}>
-              <Metric label="Pendientes quiz" value={dashboard.pendingQuizzes} />
-              <Metric label="Retiros hoy" value={dashboard.todayWithdrawals} />
-              <Metric label="Tickets abiertos" value={dashboard.openTickets} />
-              <Metric label="Activos hoy" value={dashboard.activeUsersToday} />
-              <Metric label="Sospechosas" value={dashboard.suspiciousTransactions} />
-              <Metric label="Usuarios totales" value={dashboard.totalUsers} />
-              <Metric label="Quizzes totales" value={dashboard.totalQuizzes} />
-              <Metric label="Quiz runs hoy" value={dashboard.quizRunsToday} />
-              <Metric label="Ingresos hoy" value={dashboard.todayRevenue} />
+              <Metric label={t('adminPanel.dashboard.pendingQuizzes')} value={dashboard.pendingQuizzes} />
+              <Metric label={t('adminPanel.dashboard.todayWithdrawals')} value={dashboard.todayWithdrawals} />
+              <Metric label={t('adminPanel.dashboard.openTickets')} value={dashboard.openTickets} />
+              <Metric label={t('adminPanel.dashboard.activeUsersToday')} value={dashboard.activeUsersToday} />
+              <Metric label={t('adminPanel.dashboard.suspiciousTransactions')} value={dashboard.suspiciousTransactions} />
+              <Metric label={t('adminPanel.dashboard.totalUsers')} value={dashboard.totalUsers} />
+              <Metric label={t('adminPanel.dashboard.totalQuizzes')} value={dashboard.totalQuizzes} />
+              <Metric label={t('adminPanel.dashboard.quizRunsToday')} value={dashboard.quizRunsToday} />
+              <Metric label={t('adminPanel.dashboard.todayRevenue')} value={dashboard.todayRevenue} />
             </View>
           ) : null}
           <Pressable style={styles.refreshBtn} onPress={() => void load()}>
-            <Text style={styles.refreshText}>Actualizar</Text>
+            <Text style={styles.refreshText}>{t('adminPanel.common.refresh')}</Text>
           </Pressable>
         </AppCard>
       </AppSection>
