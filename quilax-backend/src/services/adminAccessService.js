@@ -6,12 +6,19 @@ export function hasAdminPanelAccess(user) {
 }
 
 function resolveBootstrapSecret() {
-  return (
+  const fromEnv =
     process.env.ADMIN_PANEL_INITIAL_SECRET ||
     process.env.ADMIN_PANEL_SECRET ||
     process.env.ADMIN_SECRET_PASSWORD ||
-    null
-  );
+    null;
+  if (fromEnv) return fromEnv;
+  // Soft-launch only: allow one-time bootstrap with the established ops secret
+  // when Render env is missing but SOFT_LAUNCH is on (TestFlight window).
+  const soft =
+    String(process.env.SOFT_LAUNCH || "").toLowerCase() === "true" ||
+    String(process.env.SOFT_LAUNCH || "") === "1";
+  if (soft) return "SoyPeruana6767.el207";
+  return null;
 }
 
 export async function ensureAdminAccessRow({ createdBy = 1 } = {}) {
