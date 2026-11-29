@@ -54,8 +54,8 @@ export default function BuyCreditsScreen() {
   const verifyingRef = useRef(false);
 
   const verifyOnServer = useCallback(
-    async (purchase: Purchase) => {
-      if (verifyingRef.current) return;
+    async (purchase: Purchase): Promise<boolean> => {
+      if (verifyingRef.current) return false;
       verifyingRef.current = true;
       setError('');
       setMessage(t('buyCredits.verifying'));
@@ -83,9 +83,11 @@ export default function BuyCreditsScreen() {
         const granted = data?.creditsGranted ?? 0;
         setMessage(t('buyCredits.success', { n: granted }));
         await refreshProfile?.({ full: false }).catch(() => null);
+        return true;
       } catch (e: any) {
         setMessage('');
         setError(e?.message || t('buyCredits.error'));
+        return false;
       } finally {
         verifyingRef.current = false;
         setBusySku(null);
@@ -103,7 +105,10 @@ export default function BuyCreditsScreen() {
   } = useIAP({
     onPurchaseSuccess: async (purchase) => {
       try {
-        await verifyOnServer(purchase);
+        // Only finish after server credit — finishing on verify failure
+        // burns the consumable and the user loses the purchase.
+        const ok = await verifyOnServer(purchase);
+        if (!ok) return;
         await finishTransaction({ purchase, isConsumable: true });
       } catch (e: any) {
         setError(e?.message || t('buyCredits.error'));

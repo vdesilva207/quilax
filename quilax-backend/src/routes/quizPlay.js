@@ -497,61 +497,73 @@ router.post("/:quizRunId/join", auth, async (req, res) => {
 // 🔹 Estado actual
 // --------------------
 router.get("/:quizRunId/state", auth, async (req, res) => {
-  const quizRunId = Number(req.params.quizRunId);
+  try {
+    const quizRunId = Number(req.params.quizRunId);
+    if (!Number.isFinite(quizRunId) || quizRunId <= 0) {
+      return res.status(400).json({ error: "quizRunId inválido" });
+    }
 
-  const run = await prisma.quizRun.findUnique({
-    where: { id: quizRunId },
-    include: {
-  quiz: {
-    include: {
-      questions: {
-        include: {
-          answers: true,
+    const run = await prisma.quizRun.findUnique({
+      where: { id: quizRunId },
+      include: {
+        quiz: {
+          include: {
+            questions: {
+              include: {
+                answers: true,
+              },
+            },
+          },
         },
       },
-    },
-  },
-},
-  });
+    });
 
-  if (!run) return res.status(404).json({ error: "Quiz no encontrado" });
+    if (!run) return res.status(404).json({ error: "Quiz no encontrado" });
 
-  let question = null;
-  if (
-    run.phase &&
-    String(run.phase).includes("QUESTION") &&
-    run.quiz.questions[run.currentIndex]
-  ) {
-    question = run.quiz.questions[run.currentIndex];
-    try {
-      const rows = await prisma.$queryRawUnsafe(
-        `SELECT "imageUrl" FROM "QuizQuestion" WHERE id = $1`,
-        question.id
-      );
-      if (rows?.[0]) question = { ...question, imageUrl: rows[0].imageUrl || null };
-    } catch {
-      /* ignore stale client */
+    let question = null;
+    const idx = Number(run.currentIndex);
+    const questions = run.quiz?.questions || [];
+    if (
+      run.phase &&
+      String(run.phase).includes("QUESTION") &&
+      Number.isFinite(idx) &&
+      idx >= 0 &&
+      questions[idx]
+    ) {
+      question = questions[idx];
+      try {
+        const rows = await prisma.$queryRawUnsafe(
+          `SELECT "imageUrl" FROM "QuizQuestion" WHERE id = $1`,
+          question.id
+        );
+        if (rows?.[0]) question = { ...question, imageUrl: rows[0].imageUrl || null };
+      } catch {
+        /* ignore stale client */
+      }
+
+      // Never leak the correct answer while players are still answering / reading.
+      const revealCorrect =
+        run.phase === "QUESTION_CORRECTION" ||
+        run.phase === "QUESTION_RANKING" ||
+        run.phase === "FINISHED";
+      if (!revealCorrect && Array.isArray(question.answers)) {
+        question = {
+          ...question,
+          answers: question.answers.map(({ isCorrect, ...rest }) => rest),
+        };
+      }
     }
 
-    // Never leak the correct answer while players are still answering / reading.
-    const revealCorrect =
-      run.phase === "QUESTION_CORRECTION" ||
-      run.phase === "QUESTION_RANKING" ||
-      run.phase === "FINISHED";
-    if (!revealCorrect && Array.isArray(question.answers)) {
-      question = {
-        ...question,
-        answers: question.answers.map(({ isCorrect, ...rest }) => rest),
-      };
-    }
+    res.json({
+      phase: run.phase,
+      phaseEndsAt: run.phaseEndsAt,
+      currentQuestionIndex: run.currentIndex,
+      question,
+    });
+  } catch (err) {
+    console.error("[quiz-play/state]", err);
+    res.status(500).json({ error: "Error interno" });
   }
-
-  res.json({
-    phase: run.phase,
-    phaseEndsAt: run.phaseEndsAt,
-    currentQuestionIndex: run.currentIndex,
-    question,
-  });
 });
 
 // --------------------

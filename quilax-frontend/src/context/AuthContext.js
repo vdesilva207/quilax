@@ -1,7 +1,16 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import apiClient from '@/lib/api';
 import secureStorage from '@/lib/secureStorage';
 import { isAccessTokenExpired } from '@/lib/tokenUtils';
+import { disconnectQuizSocket } from '@/lib/quizSocket';
 
 const AuthContext = createContext(null);
 
@@ -54,6 +63,11 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const userRef = useRef(null);
+
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
 
   useEffect(() => {
     loadAuth();
@@ -83,32 +97,39 @@ export function AuthProvider({ children }) {
       .catch(() => {});
   }, [isAuthenticated, token]);
 
-  const clearLocalSession = async () => {
+  const clearLocalSession = useCallback(async () => {
     setToken(null);
     setUser(null);
+    userRef.current = null;
     setIsAuthenticated(false);
     apiClient.clearToken();
+    try {
+      disconnectQuizSocket();
+    } catch {
+      /* ignore */
+    }
     await secureStorage.removeItem('authToken');
     await secureStorage.removeItem('authUser');
-  };
+  }, []);
 
-  const persistSession = async (nextToken, nextUser) => {
+  const persistSession = useCallback(async (nextToken, nextUser) => {
     setToken(nextToken);
     setUser(nextUser);
+    userRef.current = nextUser;
     setIsAuthenticated(true);
     apiClient.setToken(nextToken);
     await secureStorage.setItem('authToken', nextToken);
     await secureStorage.setItem('authUser', JSON.stringify(nextUser));
-  };
+  }, []);
 
-  const refreshProfile = async ({ full = false } = {}) => {
+  const refreshProfile = useCallback(async ({ full = false } = {}) => {
     try {
       // lite=1 skips season rank / aggregates (was 20–30s locally and timed out login).
       const data = await apiClient.get(full ? '/profile/me' : '/profile/me?lite=1');
       const profile = data.profile || data;
       if (!profile) return { success: false };
       // Prefer in-memory user; fall back to storage (login just persisted before setState flushes).
-      let prev = user;
+      let prev = userRef.current;
       if (!prev) {
         try {
           const raw = await secureStorage.getItem('authUser');
@@ -119,6 +140,7 @@ export function AuthProvider({ children }) {
       }
       const nextUser = mapProfileToUser(prev, profile);
       setUser(nextUser);
+      userRef.current = nextUser;
       await secureStorage.setItem('authUser', JSON.stringify(nextUser));
       return { success: true, user: nextUser, profile };
     } catch (error) {
@@ -128,7 +150,7 @@ export function AuthProvider({ children }) {
       }
       return { success: false, error: error.message, status: error?.status };
     }
-  };
+  }, [clearLocalSession]);
 
   const loadAuth = async () => {
     try {
@@ -155,7 +177,7 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const login = async (email, password) => {
+  const login = useCallback(async (email, password) => {
     try {
       const data = await apiClient.post('/auth/login', { email, password });
       await persistSession(data.token, {
@@ -191,9 +213,9 @@ export function AuthProvider({ children }) {
         code: error.code || error.payload?.code,
       };
     }
-  };
+  }, [persistSession, refreshProfile]);
 
-  const register = async ({ email, password, fullName, dateOfBirth, country, nationality } = {}) => {
+  const register = useCallback(async ({ email, password, fullName, dateOfBirth, country, nationality } = {}) => {
     try {
       // SMTP puede tardar; el backend ya no bloquea, pero damos margen al cliente
       const data = await apiClient.post(
@@ -235,58 +257,63 @@ export function AuthProvider({ children }) {
       }
       return { success: false, error: error.message, code };
     }
-  };
+  }, [persistSession]);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     try {
       await import('@/services/pushNotifications')
         .then((m) => m.unregisterPushToken())
         .catch(() => {});
-      if (token) {
+      if (apiClient.getToken()) {
         await apiClient.post('/auth/logout').catch(() => {});
       }
     } finally {
       await clearLocalSession();
     }
     return { success: true };
-  };
+  }, [clearLocalSession]);
 
-  const updateUser = async (payload) => {
+  const updateUser = useCallback(async (payload) => {
     try {
       const data = await apiClient.put('/profile/me', payload);
       const profile = data.user || data.profile || data;
+      const prev = userRef.current;
       // Merge partial PUT response without wiping season stats / missing flags
       const nextUser = {
-        ...(user || {}),
+        ...(prev || {}),
         ...profile,
         emailVerified:
           profile.emailVerified !== undefined
             ? !!profile.emailVerified
-            : !!user?.emailVerified,
+            : !!prev?.emailVerified,
         idVerified:
-          profile.idVerified !== undefined ? !!profile.idVerified : !!user?.idVerified,
+          profile.idVerified !== undefined ? !!profile.idVerified : !!prev?.idVerified,
       };
       setUser(nextUser);
+      userRef.current = nextUser;
       await secureStorage.setItem('authUser', JSON.stringify(nextUser));
       return { success: true, user: nextUser };
     } catch (error) {
       console.error('Update user error:', error);
       return { success: false, error: error.message };
     }
-  };
+  }, []);
 
-  const value = {
-    user,
-    token,
-    loading,
-    isAuthenticated,
-    login,
-    register,
-    logout,
-    updateUser,
-    refreshProfile,
-    setUser,
-  };
+  const value = useMemo(
+    () => ({
+      user,
+      token,
+      loading,
+      isAuthenticated,
+      login,
+      register,
+      logout,
+      updateUser,
+      refreshProfile,
+      setUser,
+    }),
+    [user, token, loading, isAuthenticated, login, register, logout, updateUser, refreshProfile]
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

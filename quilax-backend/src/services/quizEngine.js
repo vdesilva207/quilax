@@ -388,6 +388,20 @@ export async function submitAnswer({
     return { allowed: false, reason: "INVALID_QUESTION" };
   }
 
+  // One answer per (run, question, user) — NX before scoring so double-taps
+  // cannot inflate Redis live scores.
+  const answerLockKey = `quizRun:${quizRunId}:answered:${questionId}:${userId}`;
+  try {
+    const claimed = await redis.set(answerLockKey, "1", "EX", 3600, "NX");
+    if (!claimed) {
+      return { allowed: false, reason: "ALREADY_ANSWERED" };
+    }
+  } catch (err) {
+    console.error("Redis answer NX error", err);
+    // Fail closed on Redis errors during answer to avoid double-credit races.
+    return { allowed: false, reason: "ANSWER_LOCK_UNAVAILABLE" };
+  }
+
   const correct = (question.answers || []).find(a => a.isCorrect);
   const correctAnswer = correct?.text ?? null;
 
@@ -424,6 +438,17 @@ export async function submitAnswer({
     });
   } catch (err) {
     await markAnswerProcessed(quizRunId);
+    // Roll back live score + lock so the player can retry.
+    try {
+      await redis.zincrby(
+        `quizRun:${quizRunId}:scores`,
+        -score,
+        userId.toString()
+      );
+      await redis.del(answerLockKey);
+    } catch (rollbackErr) {
+      console.error("Answer rollback error", rollbackErr);
+    }
     throw err;
   }
 
