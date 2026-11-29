@@ -118,6 +118,25 @@ async function main() {
     await ensureCriticalColumns();
   }
 
+  // Soft-launch: create AdminAccess from ADMIN_PANEL_INITIAL_SECRET if missing.
+  try {
+    const { ensureAdminAccessRow } = await import(
+      '../src/services/adminAccessService.js'
+    );
+    const ensured = await ensureAdminAccessRow();
+    if (ensured.created) {
+      console.log('[render-start] AdminAccess bootstrapped from ADMIN_PANEL_INITIAL_SECRET');
+    } else if (ensured.adminAccess) {
+      console.log('[render-start] AdminAccess already present');
+    } else {
+      console.warn(
+        '[render-start] AdminAccess missing — set ADMIN_PANEL_INITIAL_SECRET (or run migration)'
+      );
+    }
+  } catch (err) {
+    console.error('[render-start] AdminAccess ensure:', err?.message || err);
+  }
+
   console.log('[render-start] starting API…');
   await import('../src/index.js');
 }

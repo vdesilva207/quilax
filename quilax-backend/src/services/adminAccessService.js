@@ -5,17 +5,40 @@ export function hasAdminPanelAccess(user) {
   return user?.role === "ADMIN" || user?.role === "ADMIN_WORKER";
 }
 
+function resolveBootstrapSecret() {
+  return (
+    process.env.ADMIN_PANEL_INITIAL_SECRET ||
+    process.env.ADMIN_PANEL_SECRET ||
+    process.env.ADMIN_SECRET_PASSWORD ||
+    null
+  );
+}
+
+export async function ensureAdminAccessRow({ createdBy = 1 } = {}) {
+  const existing = await prisma.adminAccess.findFirst();
+  if (existing) return { created: false, adminAccess: existing };
+
+  const bootstrapSecret = resolveBootstrapSecret();
+  if (!bootstrapSecret) {
+    return { created: false, adminAccess: null, reason: "missing_bootstrap_secret" };
+  }
+
+  const adminAccess = await prisma.adminAccess.create({
+    data: {
+      secretPassword: await bcrypt.hash(bootstrapSecret, 10),
+      createdBy: Number(createdBy) || 1,
+    },
+  });
+  return { created: true, adminAccess };
+}
+
 export async function verifyAdminSecretPassword(plainPassword) {
   let adminAccess = await prisma.adminAccess.findFirst();
 
   if (!adminAccess) {
-    const defaultPassword = process.env.ADMIN_SECRET_PASSWORD || "SoyPeruana6767.el207";
-    adminAccess = await prisma.adminAccess.create({
-      data: {
-        secretPassword: await bcrypt.hash(defaultPassword, 10),
-        createdBy: 1,
-      },
-    });
+    const ensured = await ensureAdminAccessRow();
+    adminAccess = ensured.adminAccess;
+    if (!adminAccess) return false;
   }
 
   return bcrypt.compare(plainPassword, adminAccess.secretPassword);

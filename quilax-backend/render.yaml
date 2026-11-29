@@ -11,6 +11,8 @@
 #
 # Required secrets in Render Dashboard (Environment):
 #   DATABASE_URL, JWT_SECRET (>=32), ENCRYPTION_KEY (>=32), REDIS_URL
+# Soft-launch admin panel (one-time bootstrap if AdminAccess row missing):
+#   ADMIN_PANEL_INITIAL_SECRET=<shared panel secret>
 # Recommended:
 #   EMAIL_HOST, EMAIL_PORT, EMAIL_USER, EMAIL_PASSWORD, EMAIL_FROM
 #   BREVO_API_KEY (recommended on Render — HTTPS; SMTP:587 often times out)
@@ -44,6 +46,8 @@ services:
       - key: ENCRYPTION_KEY
         sync: false
       - key: REDIS_URL
+        sync: false
+      - key: ADMIN_PANEL_INITIAL_SECRET
         sync: false
       - key: BREVO_API_KEY
         sync: false

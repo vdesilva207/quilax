@@ -66,34 +66,22 @@ router.post("/verify-secret", async (req, res) => {
     }
 
     // Buscar la contraseña secreta en la base de datos
-    const adminAccess = await prisma.adminAccess.findFirst();
+    let adminAccess = await prisma.adminAccess.findFirst();
 
     if (!adminAccess) {
-      // Bootstrap one-time secret from env (never hardcode production secrets).
-      const bootstrapSecret = process.env.ADMIN_PANEL_INITIAL_SECRET;
-      if (!bootstrapSecret) {
+      // One-time bootstrap from env (ADMIN_PANEL_INITIAL_SECRET). Prefer migration/startup ensure.
+      const { ensureAdminAccessRow } = await import(
+        "../services/adminAccessService.js"
+      );
+      const ensured = await ensureAdminAccessRow();
+      if (!ensured.adminAccess) {
         return res.status(503).json({
           success: false,
           error:
             "Secret admin no inicializado. Configura ADMIN_PANEL_INITIAL_SECRET en el backend.",
         });
       }
-      const hashedPassword = await bcrypt.hash(bootstrapSecret, 10);
-
-      const newAdminAccess = await prisma.adminAccess.create({
-        data: {
-          secretPassword: hashedPassword,
-          createdBy: 1
-        }
-      });
-
-      const isValid = await bcrypt.compare(secretPassword, newAdminAccess.secretPassword);
-      
-      if (isValid) {
-        return res.json({ success: true, verified: true });
-      } else {
-        return res.status(401).json({ success: false, error: "Contraseña incorrecta" });
-      }
+      adminAccess = ensured.adminAccess;
     }
 
     const isValid = await bcrypt.compare(secretPassword, adminAccess.secretPassword);
