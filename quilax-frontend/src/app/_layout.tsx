@@ -146,6 +146,8 @@ export default function RootLayout() {
                   <Stack.Screen name="index" />
                   <Stack.Screen name="(app)" options={{ headerShown: false }} />
                   <Stack.Screen name="(auth)" />
+                  <Stack.Screen name="(admin-auth)" />
+                  <Stack.Screen name="(admin)" />
                 </Stack>
               </WebPhoneFrame>
             </QuizPlayUiProvider>

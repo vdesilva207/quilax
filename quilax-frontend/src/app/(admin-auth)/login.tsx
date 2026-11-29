@@ -1,0 +1,180 @@
+import React, { useState } from 'react';
+import { Text, TextInput, StyleSheet } from 'react-native';
+import { useRouter } from 'expo-router';
+import { AppScreen, AppHeader, AppSection, AppCard } from '@/components/ui/AppScreen';
+import { Colors, Spacing, sora } from '@/constants/theme';
+import { API_BASE_URL } from '@/lib/api';
+import { setAdminSession } from '@/lib/adminSession';
+
+async function post(path: string, body: unknown) {
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data?.success === false) {
+    throw new Error(data?.error || 'Error de autenticacion admin');
+  }
+  return data;
+}
+
+export default function AdminLoginScreen() {
+  const router = useRouter();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [secretPassword, setSecretPassword] = useState('');
+  const [twoFactorCode, setTwoFactorCode] = useState('');
+  const [pendingUserId, setPendingUserId] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [hint, setHint] = useState('');
+
+  const onLogin = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    setHint('');
+    try {
+      await post('/admin-auth/check-admin', { email });
+      const secret = await post('/admin-auth/verify-secret', { secretPassword });
+      if (!secret?.verified && !secret?.success) {
+        throw new Error('Contraseña secreta incorrecta');
+      }
+      const login = await post('/admin-auth/login', { email, password });
+      if (login?.token) {
+        await setAdminSession(login.token, email);
+        router.replace('/(admin)' as any);
+        return;
+      }
+      if (!login?.requiresTwoFactor || !login?.userId) {
+        throw new Error('Login admin incompleto');
+      }
+      setPendingUserId(Number(login.userId));
+      setHint(login?.setupRequired ? 'Configura o usa tu 2FA para continuar.' : 'Introduce el codigo 2FA.');
+    } catch (e: any) {
+      setError(e?.message || 'No se pudo iniciar sesion');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onVerify2FA = async () => {
+    if (busy || !pendingUserId) return;
+    setBusy(true);
+    setError('');
+    try {
+      const verify = await post('/admin-auth/verify-2fa', {
+        userId: pendingUserId,
+        token: twoFactorCode.trim(),
+      });
+      const token = verify?.token;
+      if (!token) throw new Error('2FA invalido');
+      await setAdminSession(token, email);
+      router.replace('/(admin)' as any);
+    } catch (e: any) {
+      setError(e?.message || 'Codigo 2FA incorrecto');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <AppScreen>
+      <AppHeader title="Panel Admin" subtitle="Acceso interno Quilax" />
+      <AppSection title="Login">
+        <AppCard>
+          <Text style={styles.label}>Email admin</Text>
+          <TextInput
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            keyboardType="email-address"
+            placeholder="admin@quilax.com"
+            style={styles.input}
+          />
+          <Text style={styles.label}>Password personal</Text>
+          <TextInput
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            placeholder="********"
+            style={styles.input}
+          />
+          <Text style={styles.label}>Secret del panel</Text>
+          <TextInput
+            value={secretPassword}
+            onChangeText={setSecretPassword}
+            secureTextEntry
+            placeholder="Secret compartido"
+            style={styles.input}
+          />
+          <Text onPress={onLogin} style={[styles.button, busy && styles.buttonDisabled]}>
+            {busy ? 'Entrando...' : 'Continuar'}
+          </Text>
+          {hint ? <Text style={styles.hint}>{hint}</Text> : null}
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+        </AppCard>
+      </AppSection>
+      {pendingUserId ? (
+        <AppSection title="Verificacion 2FA">
+          <AppCard>
+            <Text style={styles.label}>Codigo de Google Authenticator</Text>
+            <TextInput
+              value={twoFactorCode}
+              onChangeText={setTwoFactorCode}
+              keyboardType="number-pad"
+              placeholder="123456"
+              style={styles.input}
+            />
+            <Text onPress={onVerify2FA} style={[styles.button, busy && styles.buttonDisabled]}>
+              {busy ? 'Verificando...' : 'Verificar 2FA'}
+            </Text>
+          </AppCard>
+        </AppSection>
+      ) : null}
+    </AppScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  label: {
+    ...sora(700),
+    fontSize: 14,
+    color: Colors.light.text,
+    marginBottom: 6,
+    marginTop: 8,
+  },
+  input: {
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#E7E0D9',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    color: Colors.light.text,
+  },
+  button: {
+    ...sora(700),
+    marginTop: Spacing.three,
+    backgroundColor: Colors.light.primary,
+    color: '#fff',
+    textAlign: 'center',
+    borderRadius: 10,
+    paddingVertical: 12,
+  },
+  buttonDisabled: {
+    opacity: 0.6,
+  },
+  hint: {
+    ...sora(500),
+    marginTop: 10,
+    color: Colors.light.textSecondary,
+  },
+  error: {
+    ...sora(600),
+    marginTop: 10,
+    color: Colors.light.error,
+  },
+});
