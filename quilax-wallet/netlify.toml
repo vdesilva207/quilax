@@ -1,8 +1,9 @@
 [build]
   publish = "dist"
-  command = "npx expo export -p web"
+  # Expo web export drops +html.tsx SSO boot — inject public/sso-boot.js after export.
+  command = "npx expo export -p web && node scripts/inject-sso-boot.mjs"
   # Force prod API so Netlify never bakes localhost into the wallet bundle.
-  # Redeploy trigger: 2026-09-18 profile avatar + wallet gradient CTAs.
+  # Redeploy trigger: 2026-12-05 SSO session harden + sso-boot inject.
   environment = { NODE_ENV = "production", APP_ENV = "production", EXPO_PUBLIC_API_URL = "https://api.appquilax.com" }
 
 [[redirects]]

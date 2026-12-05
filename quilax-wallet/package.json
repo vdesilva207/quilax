@@ -5,8 +5,8 @@
   "scripts": {
     "start": "expo start --port 8082",
     "web": "expo start --web --port 8082",
-    "build:web": "expo export --platform web",
-    "build:web:prod": "APP_ENV=production expo export --platform web"
+    "build:web": "expo export --platform web && node scripts/inject-sso-boot.mjs",
+    "build:web:prod": "APP_ENV=production expo export --platform web && node scripts/inject-sso-boot.mjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~6.1.2",
