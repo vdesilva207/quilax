@@ -309,7 +309,7 @@ if (process.env.NODE_ENV !== "test") {
 
 
 const server = http.createServer(app);
-initSocket(server);
+await initSocket(server);
 const PORT = Number(process.env.PORT) || 3000;
 
 server.on("error", (err) => {

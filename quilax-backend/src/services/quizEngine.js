@@ -534,21 +534,27 @@ async function finishRun(run, prevPhase) {
     console.error("distributeQuizCredits after finish failed:", err?.message || err);
   }
 
-  // Season ranking: sum of quiz scores across the active season
-  try {
-    const scores = await prisma.quizScore.findMany({
-      where: { quizRunId: finished.id },
-      select: { userId: true, score: true },
-    });
-    for (const row of scores) {
-      const pts = Number(row.score) || 0;
-      if (pts > 0) {
-        await addSeasonPoints(row.userId, pts);
+  // Season points: don't block phase advance / socket emit on large lobbies.
+  void (async () => {
+    try {
+      const scores = await prisma.quizScore.findMany({
+        where: { quizRunId: finished.id },
+        select: { userId: true, score: true },
+      });
+      const CHUNK = 50;
+      for (let i = 0; i < scores.length; i += CHUNK) {
+        const slice = scores.slice(i, i + CHUNK);
+        await Promise.allSettled(
+          slice.map((row) => {
+            const pts = Number(row.score) || 0;
+            return pts > 0 ? addSeasonPoints(row.userId, pts) : null;
+          })
+        );
       }
+    } catch (err) {
+      console.error("addSeasonPoints after finish failed:", err?.message || err);
     }
-  } catch (err) {
-    console.error("addSeasonPoints after finish failed:", err?.message || err);
-  }
+  })();
 
   return finished;
 }
@@ -584,9 +590,17 @@ export async function advanceExpiredQuizRuns() {
       phaseEndsAt: { lte: now },
     },
     select: { id: true },
+    // Soft-launch headroom: cap work per tick so many live quizzes don't stall phases.
+    take: Number(process.env.QUIZ_ADVANCE_BATCH || 40),
+    orderBy: { phaseEndsAt: "asc" },
   });
 
-  for (const r of runs) {
-    await advanceQuizPhase(r.id);
+  const CONCURRENCY = Math.max(
+    1,
+    Number(process.env.QUIZ_ADVANCE_CONCURRENCY || 5)
+  );
+  for (let i = 0; i < runs.length; i += CONCURRENCY) {
+    const slice = runs.slice(i, i + CONCURRENCY);
+    await Promise.allSettled(slice.map((r) => advanceQuizPhase(r.id)));
   }
 }

@@ -1,21 +1,28 @@
 import { Server } from "socket.io";
 import jwt from "jsonwebtoken";
 import prisma from "./lib/prisma.js";
+import { createRedisClient } from "./lib/redisClient.js";
 
 let io = null;
 
-export function initSocket(httpServer) {
+function socketDebug(...args) {
+  if (process.env.SOCKET_DEBUG === "1" || process.env.SOCKET_DEBUG === "true") {
+    console.log(...args);
+  }
+}
+
+export async function initSocket(httpServer) {
   const envOrigins = process.env.CORS_ORIGINS
-    ? process.env.CORS_ORIGINS.split(',').map(o => o.trim())
-    : ['http://localhost:5173', 'http://localhost:3000'];
+    ? process.env.CORS_ORIGINS.split(",").map((o) => o.trim())
+    : ["http://localhost:5173", "http://localhost:3000"];
 
   const devOrigins = [
-    'http://localhost:8081',
-    'http://127.0.0.1:8081',
-    'http://localhost:8082',
-    'http://127.0.0.1:8082',
-    'http://localhost:19006',
-    'http://127.0.0.1:19006',
+    "http://localhost:8081",
+    "http://127.0.0.1:8081",
+    "http://localhost:8082",
+    "http://127.0.0.1:8082",
+    "http://localhost:19006",
+    "http://127.0.0.1:19006",
   ];
 
   const allowedOrigins = [...new Set([...envOrigins, ...devOrigins])];
@@ -23,9 +30,7 @@ export function initSocket(httpServer) {
   io = new Server(httpServer, {
     cors: {
       origin: function (origin, callback) {
-        // Permitir requests sin origin (como mobile apps o curl)
         if (!origin) return callback(null, true);
-
         if (allowedOrigins.indexOf(origin) !== -1) {
           callback(null, true);
         } else {
@@ -33,7 +38,25 @@ export function initSocket(httpServer) {
         }
       },
     },
+    // Soft-launch headroom: avoid default unbounded buffering under reconnect storms
+    maxHttpBufferSize: 1e6,
+    pingTimeout: 25000,
+    pingInterval: 20000,
   });
+
+  // Multi-instance ready: rooms/emits shared via Redis (safe with 1 node too).
+  try {
+    const { createAdapter } = await import("@socket.io/redis-adapter");
+    const pubClient = createRedisClient();
+    const subClient = pubClient.duplicate();
+    io.adapter(createAdapter(pubClient, subClient));
+    console.log("🟢 Socket.IO Redis adapter enabled");
+  } catch (err) {
+    console.warn(
+      "⚠️ Socket.IO Redis adapter unavailable — single-process rooms only:",
+      err?.message || err
+    );
+  }
 
   io.use((socket, next) => {
     try {
@@ -57,25 +80,26 @@ export function initSocket(httpServer) {
   });
 
   io.on("connection", (socket) => {
-    console.log("🟢 Socket conectado", socket.id);
+    socketDebug("🟢 Socket conectado", socket.id);
 
-socket.on("join", () => {
-  socket.join(`user:${socket.userId}`);
-  console.log(`👤 User ${socket.userId} unido a su room`);
-});
+    socket.on("join", () => {
+      socket.join(`user:${socket.userId}`);
+      socketDebug(`👤 User ${socket.userId} unido a su room`);
+    });
 
-    /*
-    ============================
-    QUIZ JOIN
-    ============================
-    */
     socket.on("quiz:join", async (quizRunId) => {
       const room = `quiz-${quizRunId}`;
       socket.join(room);
 
       try {
         const run = await prisma.quizRun.findUnique({
-          where: { id: quizRunId },
+          where: { id: Number(quizRunId) },
+          select: {
+            id: true,
+            phase: true,
+            currentIndex: true,
+            phaseEndsAt: true,
+          },
         });
 
         if (run) {
@@ -91,16 +115,16 @@ socket.on("join", () => {
       }
     });
 
-    /*
-    ============================
-    SEND MESSAGE (REALTIME)
-    ============================
-    */
     socket.on("send_message", async ({ toUserId, content }) => {
       try {
         const fromUserId = socket.userId;
 
-        if (!fromUserId || !toUserId || typeof content !== "string" || !content.trim()) {
+        if (
+          !fromUserId ||
+          !toUserId ||
+          typeof content !== "string" ||
+          !content.trim()
+        ) {
           return;
         }
 
@@ -123,21 +147,13 @@ socket.on("join", () => {
           },
         });
 
-        // enviar al receptor
         io.to(`user:${toUserId}`).emit("new_message", message);
-
-        // enviar al emisor (sync UI)
         io.to(`user:${fromUserId}`).emit("message_sent", message);
       } catch (err) {
         console.error("❌ send_message error:", err);
       }
     });
 
-    /*
-    ============================
-    MARK READ
-    ============================
-    */
     socket.on("mark_read", async ({ otherUserId }) => {
       try {
         const userId = socket.userId;
@@ -160,7 +176,7 @@ socket.on("join", () => {
     });
 
     socket.on("disconnect", () => {
-      console.log("🔴 Socket desconectado", socket.id);
+      socketDebug("🔴 Socket desconectado", socket.id);
     });
   });
 

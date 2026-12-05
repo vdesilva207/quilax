@@ -1,6 +1,7 @@
 import { advanceExpiredQuizRuns } from "../services/quizEngine.js";
 
 let schedulerInterval = null;
+let tickInFlight = false;
 
 export function startQuizScheduler() {
   if (schedulerInterval) {
@@ -10,12 +11,16 @@ export function startQuizScheduler() {
 
   console.log("🔄 Starting quiz scheduler...");
 
-  // Ejecutar cada segundo para avanzar fases de quizzes en tiempo real
+  // Every second for live phases; skip overlapping ticks under load.
   schedulerInterval = setInterval(async () => {
+    if (tickInFlight) return;
+    tickInFlight = true;
     try {
       await advanceExpiredQuizRuns();
     } catch (err) {
       console.error("❌ Scheduler error:", err);
+    } finally {
+      tickInFlight = false;
     }
   }, 1000);
 

@@ -275,18 +275,20 @@ export default function QuizRunView({ runId }: QuizRunViewProps) {
       })
       .catch(() => {});
 
-    fallbackTimer = setInterval(() => {
-      if (!socketOk) refresh();
-    }, 5000);
-
-    // Re-check interval pacing for large runs via nested timer reset is overkill;
-    // use 12s when hint already known high by delaying first poll adjust:
-    const adjust = setTimeout(() => {
+    const scheduleFallback = (baseMs: number) => {
       if (fallbackTimer) clearInterval(fallbackTimer);
-      const ms = participantsHint > 10000 ? 12000 : 5000;
+      const jitter = Math.floor(baseMs * 0.25 * Math.random());
       fallbackTimer = setInterval(() => {
         if (!socketOk) refresh();
-      }, ms);
+      }, baseMs + jitter);
+    };
+
+    scheduleFallback(7000);
+
+    // Large lobbies: slower HTTP fallback to avoid stampede if sockets drop.
+    const adjust = setTimeout(() => {
+      const ms = participantsHint > 10000 ? 14000 : participantsHint > 2000 ? 10000 : 7000;
+      scheduleFallback(ms);
     }, 1500);
 
     return () => {

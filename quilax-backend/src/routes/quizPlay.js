@@ -512,11 +512,28 @@ router.post("/:quizRunId/join", auth, async (req, res) => {
 
     const totalDistributedPreview = aggregateMaxCredits(rulesWithCredits);
 
-    const io = getIO();
-    io.to(`quiz-${quizRunId}`).emit("quiz:prize-update", {
-      totalPrizeCredits: joinResult.totalPrizeCredits,
-      totalDistributedPreview,
-    });
+    // Throttle room-wide prize fan-out during join storms (max ~2/s per run).
+    try {
+      const emitKey = `quizRun:${quizRunId}:prizeEmit`;
+      const canEmit = await redis.set(emitKey, "1", "EX", 1, "NX");
+      if (canEmit) {
+        const io = getIO();
+        io.to(`quiz-${quizRunId}`).emit("quiz:prize-update", {
+          totalPrizeCredits: joinResult.totalPrizeCredits,
+          totalDistributedPreview,
+        });
+      }
+    } catch {
+      try {
+        const io = getIO();
+        io.to(`quiz-${quizRunId}`).emit("quiz:prize-update", {
+          totalPrizeCredits: joinResult.totalPrizeCredits,
+          totalDistributedPreview,
+        });
+      } catch {
+        /* ignore */
+      }
+    }
 
     console.info("quiz.join.ok", {
       quizRunId,
