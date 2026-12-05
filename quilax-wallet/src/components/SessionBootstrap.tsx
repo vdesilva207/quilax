@@ -48,7 +48,7 @@ function stripTokenFromUrl() {
   }
 }
 
-function markAppSession() {
+export function markAppSession() {
   if (Platform.OS !== 'web') return;
   try {
     if (typeof sessionStorage !== 'undefined') {

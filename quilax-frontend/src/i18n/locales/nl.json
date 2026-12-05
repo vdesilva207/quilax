@@ -942,7 +942,7 @@
     "startBurstDone": "Gaan!",
     "startBurstHint": "Beginnen",
     "almostThere": "Bijna daar",
-    "keepAppOpen": "De quiz start zo. Je mag in de app blijven — 30 s van tevoren halen we je, en bij verlaten van de app krijg je een luide melding.",
+    "keepAppOpen": "De quiz start zo. Tot 30 s mag je browsen — daarna zit je vast in de lobby.",
     "lobbyCountdown": "Begint in {{time}}",
     "readCarefully": "Lees aandachtig",
     "correct": "Juist",
@@ -985,7 +985,11 @@
     "leaveCountdown": "In de app blijven",
     "noCreditsPrize": "0 credits",
     "lobbyReturnNotifTitle": "⚠️ TERUG NAAR DE QUIZ NU!",
-    "lobbyReturnNotifBody": "Nog seconden. Tik op deze melding om terug naar de lobby te gaan."
+    "lobbyReturnNotifBody": "Nog seconden. Tik op deze melding om terug naar de lobby te gaan.",
+    "lobbyLockedHint": "Laatste 30 seconden. Blijf hier — het begint zo.",
+    "youWonPrizeTitle": "Je hebt een prijs gewonnen!",
+    "noPrizeThisTimeTitle": "Deze keer geen prijs",
+    "noPrizeThisTimeBody": "Quiz afgerond, maar geen credits in deze wedstrijd."
   },
   "enroll": {
     "kicker": "Inschrijving",

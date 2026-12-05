@@ -9,7 +9,10 @@ import { useEffect, useRef, useCallback, type ReactNode } from 'react';
 import { AppState, Platform, type AppStateStatus } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { clearToken, getToken, logoutSession } from '@/lib/api';
-import { hasValidWalletSessionFlag } from '@/components/SessionBootstrap';
+import {
+  hasValidWalletSessionFlag,
+  markAppSession,
+} from '@/components/SessionBootstrap';
 
 /** Idle without interaction → force re-login (ms). */
 export const IDLE_TIMEOUT_MS = 2 * 60 * 1000; // 2 minutes
@@ -75,6 +78,7 @@ export function SecureSessionGuard({ children }: { children: ReactNode }) {
   // Require auth on protected routes (and app SSO / recovery session on web)
   useEffect(() => {
     let cancelled = false;
+    // Give SSO boot /sso route time to persist token+flag before bouncing to login.
     const timer = setTimeout(() => {
       (async () => {
         if (isPublicPath(pathname)) return;
@@ -83,18 +87,24 @@ export function SecureSessionGuard({ children }: { children: ReactNode }) {
           Platform.OS === 'web' &&
           typeof window !== 'undefined' &&
           (window.location.search.includes('token=') ||
-            window.location.hash.includes('token='))
+            window.location.hash.includes('token=') ||
+            window.location.pathname.includes('/sso'))
         ) {
           return;
         }
         const token = await getToken();
+        // SSO may have written the JWT but lost the short-lived sessionStorage flag
+        // (SFSafariViewController / ITP). A live token from the app is enough — heal.
+        if (token && Platform.OS === 'web' && !hasValidWalletSessionFlag()) {
+          markAppSession();
+        }
         const sessionOk = Platform.OS !== 'web' || hasValidWalletSessionFlag();
         if (!cancelled && (!token || !sessionOk)) {
-          if (!sessionOk) await clearToken();
+          await clearToken();
           router.replace('/login');
         }
       })();
-    }, 200);
+    }, 450);
     return () => {
       cancelled = true;
       clearTimeout(timer);

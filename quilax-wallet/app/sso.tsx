@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { Colors, Fonts } from '@/constants/theme';
 import { saveToken } from '@/lib/api';
 import { setAppLanguage } from '@/i18n';
-import { APP_SESSION_KEY, RECOVERY_SESSION_KEY } from '@/components/SessionBootstrap';
+import { markAppSession } from '@/components/SessionBootstrap';
 
 function readTokenFromHash(): string | null {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
@@ -62,10 +62,9 @@ export default function SsoRedirect() {
 
       try {
         await saveToken(token);
-        if (Platform.OS === 'web' && typeof sessionStorage !== 'undefined') {
-          sessionStorage.setItem(APP_SESSION_KEY, '1');
-          sessionStorage.removeItem(RECOVERY_SESSION_KEY);
-        }
+        // Persist app-session in sessionStorage + localStorage (SFSafariViewController
+        // can drop sessionStorage alone and bounce users to the "solo desde la app" wall).
+        markAppSession();
         if (Platform.OS === 'web' && typeof window !== 'undefined') {
           window.history.replaceState({}, '', '/');
         }

@@ -20,7 +20,9 @@
       token = String(token).trim();
       localStorage.setItem(KEY, token);
       sessionStorage.setItem(APP, '1');
+      localStorage.setItem(APP, '1');
       sessionStorage.removeItem('quilax_wallet_recovery_session');
+      localStorage.removeItem('quilax_wallet_recovery_session');
       // Keep token in URL until SessionBootstrap cleans it (helps first paint).
     }
   } catch (e) {

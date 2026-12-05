@@ -10,6 +10,7 @@ import {
   Modal,
   Platform,
   AppState,
+  BackHandler,
 } from 'react-native';
 import Animated, {
   FadeIn,
@@ -18,6 +19,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { useNavigation, usePreventRemove } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Colors, Spacing, MaxContentWidth, titleTypeface } from '@/constants/theme';
@@ -102,6 +104,7 @@ export default function QuizRunView({ runId }: QuizRunViewProps) {
   const { user, refreshProfile } = useAuth() as any;
   const { setHideTabBar } = useQuizPlayUi();
   const router = useRouter();
+  const navigation = useNavigation();
   const insets = useSafeInsets();
   const [loading, setLoading] = useState(true);
   const [state, setState] = useState<any>(null);
@@ -310,11 +313,46 @@ export default function QuizRunView({ runId }: QuizRunViewProps) {
     phase !== 'FINISHED' &&
     playState?.participantStatus !== 'DISCONNECTED';
 
+  /** Last 30s of lobby (and whole live play): no tabs, no leave. */
+  const lobbyLocked =
+    phase === 'PRE_START' &&
+    secondsRemaining != null &&
+    secondsRemaining <= 30;
+
+  const lockInQuiz =
+    lobbyLocked ||
+    isLivePlay ||
+    (phase === 'FINISHED' && finishCeremony);
+
   useEffect(() => {
-    // Tabs ocultas solo mientras se juega / animación de fin
-    setHideTabBar(isLivePlay || (phase === 'FINISHED' && finishCeremony));
+    setHideTabBar(lockInQuiz);
     return () => setHideTabBar(false);
-  }, [isLivePlay, finishCeremony, phase, setHideTabBar]);
+  }, [lockInQuiz, setHideTabBar]);
+
+  // Block hardware / gesture back while locked into lobby or live play.
+  usePreventRemove(Boolean(lobbyLocked || isLivePlay), () => {});
+
+  useEffect(() => {
+    if (!(lobbyLocked || isLivePlay)) return undefined;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => true);
+    return () => sub.remove();
+  }, [lobbyLocked, isLivePlay]);
+
+  useEffect(() => {
+    if (!(lobbyLocked || isLivePlay)) return undefined;
+    try {
+      navigation.setOptions?.({ gestureEnabled: false, headerBackVisible: false });
+    } catch {
+      /* ignore */
+    }
+    return () => {
+      try {
+        navigation.setOptions?.({ gestureEnabled: true });
+      } catch {
+        /* ignore */
+      }
+    };
+  }, [lobbyLocked, isLivePlay, navigation]);
 
   // Cancel lobby "come back" alerts while the player is on this run screen.
   useEffect(() => {
@@ -594,7 +632,13 @@ export default function QuizRunView({ runId }: QuizRunViewProps) {
     return results.winners.find((w: any) => w.userId === user.id) || null;
   }, [results, user]);
 
-  const myPrize = results?.myPrize ?? myWinnerEntry?.creditsWon ?? 0;
+  const myPrize =
+    Number(
+      results?.myPrize ??
+        results?.me?.creditsWon ??
+        myWinnerEntry?.creditsWon ??
+        0
+    ) || 0;
 
   const submitAnswerText = async (answerText: string) => {
     if (!question?.id || submittingRef.current || submitted || phase !== 'QUESTION_ANSWER') {
@@ -772,7 +816,11 @@ export default function QuizRunView({ runId }: QuizRunViewProps) {
             <View style={styles.centerBlock}>
               <BreathDot />
               <Text style={styles.heroTitle}>{t('quizPlay.almostThere')}</Text>
-              <Text style={styles.heroSub}>{t('quizPlay.keepAppOpen')}</Text>
+              <Text style={styles.heroSub}>
+                {lobbyLocked
+                  ? t('quizPlay.lobbyLockedHint')
+                  : t('quizPlay.keepAppOpen')}
+              </Text>
               {secondsRemaining != null ? (
                 <Text style={styles.lobbyCountdown}>
                   {t('quizPlay.lobbyCountdown', {
@@ -780,38 +828,40 @@ export default function QuizRunView({ runId }: QuizRunViewProps) {
                   })}
                 </Text>
               ) : null}
-              <Pressable
-                style={[styles.exitBtn, { marginTop: Spacing.three }]}
-                onPress={() => {
-                  const until =
-                    phaseEndsAt != null
-                      ? new Date(phaseEndsAt).getTime()
-                      : Date.now() + 90_000;
-                  // Soft snooze: only block immediate yank-back, not T−30s auto-enter.
-                  if (Number.isFinite(until)) {
-                    const softUntil = Math.min(until, Date.now() + 25_000);
-                    snoozeLobbyReentry(numericRunId, softUntil);
-                  }
-                  const msLeft = Number.isFinite(until)
-                    ? Math.max(1, until - Date.now())
-                    : 30_000;
-                  const delaySeconds = Math.max(
-                    1,
-                    Math.min(30, Math.floor(msLeft / 1000) - 1)
-                  );
-                  void scheduleLobbyReturnNotification({
-                    runId: numericRunId,
-                    delaySeconds,
-                    title: t('quizPlay.lobbyReturnNotifTitle'),
-                    body: t('quizPlay.lobbyReturnNotifBody'),
-                  });
-                  setHideTabBar(false);
-                  router.replace('/(app)');
-                }}
-                accessibilityRole="button"
-              >
-                <Text style={styles.exitBtnText}>{t('quizPlay.leaveCountdown')}</Text>
-              </Pressable>
+              {!lobbyLocked ? (
+                <Pressable
+                  style={[styles.exitBtn, { marginTop: Spacing.three }]}
+                  onPress={() => {
+                    const until =
+                      phaseEndsAt != null
+                        ? new Date(phaseEndsAt).getTime()
+                        : Date.now() + 90_000;
+                    // Soft snooze: only block immediate yank-back, not T−30s auto-enter.
+                    if (Number.isFinite(until)) {
+                      const softUntil = Math.min(until, Date.now() + 25_000);
+                      snoozeLobbyReentry(numericRunId, softUntil);
+                    }
+                    const msLeft = Number.isFinite(until)
+                      ? Math.max(1, until - Date.now())
+                      : 30_000;
+                    const delaySeconds = Math.max(
+                      1,
+                      Math.min(30, Math.floor(msLeft / 1000) - 1)
+                    );
+                    void scheduleLobbyReturnNotification({
+                      runId: numericRunId,
+                      delaySeconds,
+                      title: t('quizPlay.lobbyReturnNotifTitle'),
+                      body: t('quizPlay.lobbyReturnNotifBody'),
+                    });
+                    setHideTabBar(false);
+                    router.replace('/(app)');
+                  }}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.exitBtnText}>{t('quizPlay.leaveCountdown')}</Text>
+                </Pressable>
+              ) : null}
             </View>
           ) : null}
 
@@ -1022,6 +1072,25 @@ export default function QuizRunView({ runId }: QuizRunViewProps) {
                     ? t('quizPlay.finishedPosition', { position: results?.me?.position ?? myRankingEntry?.position })
                     : t('quizPlay.matchEnded')}
                 </Text>
+                {myPrize > 0 ? (
+                  <View style={styles.prizeOutcomeWin}>
+                    <Text style={styles.prizeOutcomeWinTitle}>
+                      {t('quizPlay.youWonPrizeTitle')}
+                    </Text>
+                    <Text style={styles.prizeOutcomeWinAmount}>
+                      {t('quizPlay.congratsAmount', { n: myPrize })}
+                    </Text>
+                  </View>
+                ) : (
+                  <View style={styles.prizeOutcomeLose}>
+                    <Text style={styles.prizeOutcomeLoseTitle}>
+                      {t('quizPlay.noPrizeThisTimeTitle')}
+                    </Text>
+                    <Text style={styles.prizeOutcomeLoseBody}>
+                      {t('quizPlay.noPrizeThisTimeBody')}
+                    </Text>
+                  </View>
+                )}
                 {(results?.me?.score ?? myRankingEntry?.score) != null ? (
                   <Text style={styles.prizeScoreLine}>
                     {myPrize > 0
@@ -1584,6 +1653,58 @@ const styles = StyleSheet.create({
     fontSize: 30,
     fontWeight: '800',
     color: Colors.light.text,
+    textAlign: 'center',
+  },
+  prizeOutcomeWin: {
+    marginTop: Spacing.two,
+    marginBottom: Spacing.one,
+    paddingVertical: Spacing.three,
+    paddingHorizontal: Spacing.four,
+    borderRadius: 16,
+    backgroundColor: 'rgba(34,197,94,0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(34,197,94,0.35)',
+    alignItems: 'center',
+    gap: 4,
+  },
+  prizeOutcomeWinTitle: {
+    ...titleTypeface,
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#15803D',
+    textAlign: 'center',
+  },
+  prizeOutcomeWinAmount: {
+    ...titleTypeface,
+    fontSize: 28,
+    fontWeight: '800',
+    color: '#166534',
+    textAlign: 'center',
+  },
+  prizeOutcomeLose: {
+    marginTop: Spacing.two,
+    marginBottom: Spacing.one,
+    paddingVertical: Spacing.three,
+    paddingHorizontal: Spacing.four,
+    borderRadius: 16,
+    backgroundColor: 'rgba(120,113,108,0.10)',
+    borderWidth: 1,
+    borderColor: 'rgba(120,113,108,0.22)',
+    alignItems: 'center',
+    gap: 4,
+  },
+  prizeOutcomeLoseTitle: {
+    ...titleTypeface,
+    fontSize: 16,
+    fontWeight: '800',
+    color: Colors.light.text,
+    textAlign: 'center',
+  },
+  prizeOutcomeLoseBody: {
+    ...titleTypeface,
+    fontSize: 13,
+    fontWeight: '600',
+    color: Colors.light.textSecondary,
     textAlign: 'center',
   },
   prizeScoreLine: {

@@ -21,7 +21,9 @@ const SSO_BOOT = `
       token = String(token).trim();
       localStorage.setItem(KEY, token);
       sessionStorage.setItem(APP, '1');
+      localStorage.setItem(APP, '1');
       sessionStorage.removeItem('quilax_wallet_recovery_session');
+      localStorage.removeItem('quilax_wallet_recovery_session');
     }
     var lang = params.get('lang');
     if (lang && String(lang).trim()) {

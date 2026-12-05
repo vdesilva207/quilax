@@ -42,11 +42,13 @@ export default function WalletGateScreen() {
         apiClient.setToken(authToken);
       }
       const data = await apiClient.post('/wallet-access/exchange-token', {});
-      if (!data?.token) {
+      const ssoToken = data?.token || data?.data?.token;
+      if (!ssoToken) {
         setOpenError(t('wallet.openErrorBody'));
         return;
       }
-      const url = getWalletAppUrl(data.token, i18n.language);
+      // Always land on /sso?token=… so Gestión can mark the app session.
+      const url = getWalletAppUrl(ssoToken, i18n.language);
 
       if (Platform.OS === 'web' && typeof window !== 'undefined') {
         const win = window.open(url, '_blank');
@@ -55,7 +57,9 @@ export default function WalletGateScreen() {
         }
       } else {
         await WebBrowser.openBrowserAsync(url, {
-          presentationStyle: WebBrowser.WebBrowserPresentationStyle.AUTOMATIC,
+          presentationStyle: WebBrowser.WebBrowserPresentationStyle.FULL_SCREEN,
+          enableBarCollapsing: false,
+          showInRecents: true,
         });
         await refreshProfile?.({ full: false }).catch(() => null);
       }

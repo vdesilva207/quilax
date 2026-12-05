@@ -942,7 +942,7 @@
     "startBurstDone": "¡Ya!",
     "startBurstHint": "Empezamos",
     "almostThere": "Ya casi",
-    "keepAppOpen": "El quiz empieza pronto. Puedes seguir en la app: te metemos 30 s antes y, si sales de la app, te avisamos con una alerta fuerte.",
+    "keepAppOpen": "El quiz empieza pronto. Puedes salir hasta que queden 30 s; entonces te bloqueamos en el lobby (sin menú ni salida).",
     "leaveCountdown": "Seguir en la app",
     "lobbyCountdown": "Empieza en {{time}}",
     "readCarefully": "Lee con atención",
@@ -985,7 +985,11 @@
     "reconnecting": "Reconectando…",
     "reconnectingHint": "Sin bloquear la partida. Reintentando en segundo plano.",
     "lobbyReturnNotifTitle": "⚠️ ¡VUELVE AL QUIZ AHORA!",
-    "lobbyReturnNotifBody": "Quedan segundos. Toca esta alerta para entrar al lobby antes de que empiece."
+    "lobbyReturnNotifBody": "Quedan segundos. Toca esta alerta para entrar al lobby antes de que empiece.",
+    "lobbyLockedHint": "Últimos 30 segundos. Quédate aquí — la partida está a punto de empezar.",
+    "youWonPrizeTitle": "¡Has ganado premio!",
+    "noPrizeThisTimeTitle": "Esta vez no hay premio",
+    "noPrizeThisTimeBody": "Has terminado el quiz, pero no has ganado créditos en esta partida."
   },
   "enroll": {
     "kicker": "Inscripción",
