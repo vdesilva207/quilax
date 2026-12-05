@@ -52,9 +52,14 @@ export default function EnrolledQuizGate() {
             pathname.endsWith(`/run/${runId}`));
         if (onThisRun) continue;
 
-        // User left PRE_START lobby on purpose — stay out until start.
-        if (msUntil > 0 && isLobbyReentrySnoozed(runId, now)) continue;
-        if (msUntil <= 0) clearLobbyReentrySnooze(runId);
+        // Soft leave-snooze only blocks the immediate re-yank, not T−30s auto-enter.
+        if (
+          msUntil > AUTO_ENTER_MS &&
+          isLobbyReentrySnoozed(runId, now)
+        ) {
+          continue;
+        }
+        if (msUntil <= AUTO_ENTER_MS) clearLobbyReentrySnooze(runId);
 
         // Auto-enter at T−30s (and pull back once questions start if they left)
         if (msUntil > AUTO_ENTER_MS) continue;

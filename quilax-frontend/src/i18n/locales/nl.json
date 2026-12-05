@@ -942,7 +942,7 @@
     "startBurstDone": "Gaan!",
     "startBurstHint": "Beginnen",
     "almostThere": "Bijna daar",
-    "keepAppOpen": "De toegang is gesloten. Houd de app geopend.",
+    "keepAppOpen": "De quiz start zo. Je mag in de app blijven — 30 s van tevoren halen we je, en bij verlaten van de app krijg je een luide melding.",
     "lobbyCountdown": "Begint in {{time}}",
     "readCarefully": "Lees aandachtig",
     "correct": "Juist",
@@ -983,7 +983,9 @@
     "reconnectingHint": "Spelen blijft open. Opnieuw proberen op de achtergrond.",
     "creditsPrize": "+{{n}} credits",
     "leaveCountdown": "In de app blijven",
-    "noCreditsPrize": "0 credits"
+    "noCreditsPrize": "0 credits",
+    "lobbyReturnNotifTitle": "⚠️ TERUG NAAR DE QUIZ NU!",
+    "lobbyReturnNotifBody": "Nog seconden. Tik op deze melding om terug naar de lobby te gaan."
   },
   "enroll": {
     "kicker": "Inschrijving",

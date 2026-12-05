@@ -9,6 +9,7 @@ import {
   ScrollView,
   Modal,
   Platform,
+  AppState,
 } from 'react-native';
 import Animated, {
   FadeIn,
@@ -27,6 +28,10 @@ import apiClient from '@/lib/api';
 import secureStorage from '@/lib/secureStorage';
 import { subscribeQuizRun } from '@/lib/quizSocket';
 import { snoozeLobbyReentry } from '@/lib/lobbyLeaveSnooze';
+import {
+  cancelLobbyReturnNotification,
+  scheduleLobbyReturnNotification,
+} from '@/lib/lobbyReturnNotification';
 import { useAuth } from '@/context/AuthContext';
 import { useQuizPlayUi } from '@/context/QuizPlayUiContext';
 
@@ -310,6 +315,48 @@ export default function QuizRunView({ runId }: QuizRunViewProps) {
     setHideTabBar(isLivePlay || (phase === 'FINISHED' && finishCeremony));
     return () => setHideTabBar(false);
   }, [isLivePlay, finishCeremony, phase, setHideTabBar]);
+
+  // Cancel lobby "come back" alerts while the player is on this run screen.
+  useEffect(() => {
+    if (!runIdValid || !numericRunId) return undefined;
+    void cancelLobbyReturnNotification(numericRunId);
+    return () => {
+      /* leave scheduling is explicit on leave / background */
+    };
+  }, [runIdValid, numericRunId, phase]);
+
+  // If they background during PRE_START, fire a striking local notif in 30s.
+  useEffect(() => {
+    if (!runIdValid || phase !== 'PRE_START' || Platform.OS === 'web') {
+      return undefined;
+    }
+    const onChange = (next: string) => {
+      if (next === 'background') {
+        const untilMs =
+          phaseEndsAt != null ? new Date(phaseEndsAt).getTime() : NaN;
+        const msLeft = Number.isFinite(untilMs)
+          ? Math.max(1, untilMs - Date.now())
+          : 30_000;
+        const delaySeconds = Math.max(1, Math.min(30, Math.floor(msLeft / 1000) - 1));
+        void scheduleLobbyReturnNotification({
+          runId: numericRunId,
+          delaySeconds,
+          title: t('quizPlay.lobbyReturnNotifTitle'),
+          body: t('quizPlay.lobbyReturnNotifBody'),
+        });
+      } else if (next === 'active') {
+        void cancelLobbyReturnNotification(numericRunId);
+      }
+    };
+    const sub = AppState.addEventListener('change', onChange);
+    return () => {
+      try {
+        sub?.remove?.();
+      } catch {
+        /* ignore */
+      }
+    };
+  }, [runIdValid, numericRunId, phase, phaseEndsAt, t]);
 
   const markDisconnected = useCallback(async () => {
     if (disconnectSent.current || phase === 'FINISHED') return;
@@ -740,9 +787,24 @@ export default function QuizRunView({ runId }: QuizRunViewProps) {
                     phaseEndsAt != null
                       ? new Date(phaseEndsAt).getTime()
                       : Date.now() + 90_000;
+                  // Soft snooze: only block immediate yank-back, not T−30s auto-enter.
                   if (Number.isFinite(until)) {
-                    snoozeLobbyReentry(numericRunId, until);
+                    const softUntil = Math.min(until, Date.now() + 25_000);
+                    snoozeLobbyReentry(numericRunId, softUntil);
                   }
+                  const msLeft = Number.isFinite(until)
+                    ? Math.max(1, until - Date.now())
+                    : 30_000;
+                  const delaySeconds = Math.max(
+                    1,
+                    Math.min(30, Math.floor(msLeft / 1000) - 1)
+                  );
+                  void scheduleLobbyReturnNotification({
+                    runId: numericRunId,
+                    delaySeconds,
+                    title: t('quizPlay.lobbyReturnNotifTitle'),
+                    body: t('quizPlay.lobbyReturnNotifBody'),
+                  });
                   setHideTabBar(false);
                   router.replace('/(app)');
                 }}

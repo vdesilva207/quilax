@@ -1,6 +1,7 @@
 /**
  * Soft-launch: if the user leaves PRE_START lobby, don't yank them back every 4s.
- * Still allow EnrolledQuizGate to re-enter once questions have started (msUntil <= 0).
+ * EnrolledQuizGate still auto-enters at T−30s (snooze is only a short grace).
+ * Backgrounded users get a local notification instead (see lobbyReturnNotification).
  */
 const snoozeUntilByRunId = new Map();
 

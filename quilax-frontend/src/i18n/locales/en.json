@@ -942,7 +942,7 @@
     "startBurstDone": "Go!",
     "startBurstHint": "Starting",
     "almostThere": "Almost there",
-    "keepAppOpen": "The quiz starts soon. You can leave and keep browsing — we'll pull you in automatically 30s before.",
+    "keepAppOpen": "The quiz starts soon. You can browse the app — we'll pull you back 30s before, and send a loud alert if you leave the app.",
     "leaveCountdown": "Back to the app",
     "lobbyCountdown": "Starts in {{time}}",
     "readCarefully": "Read carefully",
@@ -983,7 +983,9 @@
     "exitConfirmBody": "If you leave now, you won't be able to reopen this prizes screen.",
     "exitConfirmOk": "Exit",
     "reconnecting": "Reconnecting…",
-    "reconnectingHint": "Play stays open. Retrying in the background."
+    "reconnectingHint": "Play stays open. Retrying in the background.",
+    "lobbyReturnNotifTitle": "⚠️ GET BACK TO THE QUIZ NOW!",
+    "lobbyReturnNotifBody": "Seconds left. Tap this alert to jump into the lobby before it starts."
   },
   "enroll": {
     "kicker": "Enrollment",

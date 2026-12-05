@@ -42,15 +42,16 @@ export async function answerQuestion(req, res) {
     const { questionId, answer, responseTimeMs } = req.body;
 
     const userId = req.user?.id;
+    const qid = Number(questionId);
 
-    if (!userId || !questionId || answer == null) {
+    if (!userId || !Number.isFinite(qid) || qid <= 0 || answer == null) {
       return res.status(400).json({ error: "Missing parameters" });
     }
 
     // 1️⃣ Lógica real del quiz
     const result = await submitAnswer({
       quizRunId,
-      questionId,
+      questionId: qid,
       userId,
       answer,
       responseTimeMs,
@@ -58,7 +59,11 @@ export async function answerQuestion(req, res) {
 
     // 🚫 si no está permitido (fase incorrecta etc)
     if (!result?.allowed) {
-      return res.status(400).json(result);
+      return res.status(400).json({
+        ...result,
+        error: result?.reason || "Answer not allowed",
+        code: result?.reason || "NOT_ALLOWED",
+      });
     }
 
     // 3️⃣ respuesta normal

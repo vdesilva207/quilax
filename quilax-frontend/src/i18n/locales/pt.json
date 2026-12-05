@@ -942,7 +942,7 @@
     "startBurstDone": "Vá!",
     "startBurstHint": "Iniciando",
     "almostThere": "Quase lá",
-    "keepAppOpen": "Entrada fechada. Mantenha o aplicativo aberto.",
+    "keepAppOpen": "O quiz começa em breve. Podes continuar na app — puxamos-te 30 s antes e, se saíres da app, enviamos um alerta forte.",
     "lobbyCountdown": "Começa em {{time}}",
     "readCarefully": "Leia com atenção",
     "correct": "Correto",
@@ -983,7 +983,9 @@
     "reconnectingHint": "A partida continua aberta. A tentar de novo em segundo plano.",
     "creditsPrize": "+{{n}} créditos",
     "leaveCountdown": "Ficar na app",
-    "noCreditsPrize": "0 créditos"
+    "noCreditsPrize": "0 créditos",
+    "lobbyReturnNotifTitle": "⚠️ VOLTA AO QUIZ AGORA!",
+    "lobbyReturnNotifBody": "Faltam segundos. Toca neste alerta para entrar no lobby."
   },
   "enroll": {
     "kicker": "Inscrição",

@@ -114,6 +114,7 @@ router.post("/enroll/:quizId", auth, requireMoneyEligibility("QUIZ_ENTRY"), asyn
             where: { quizRunId: run.id, userId },
             select: { id: true },
           });
+          let earlyJoinBonus = 0;
           if (!existingParticipant) {
             const { getEarlyJoinBonus } = await import(
               "../constants/earlyJoinBonus.js"
@@ -122,20 +123,20 @@ router.post("/enroll/:quizId", auth, requireMoneyEligibility("QUIZ_ENTRY"), asyn
               where: { quizRunId: run.id },
             });
             const pos = count + 1;
-            const bonus = getEarlyJoinBonus(pos);
+            earlyJoinBonus = getEarlyJoinBonus(pos);
             await prisma.quizParticipant.create({
               data: {
                 quizRunId: run.id,
                 userId,
                 status: "ACTIVE",
-                score: bonus,
+                score: earlyJoinBonus,
               },
             });
             await prisma.quizScore.upsert({
               where: {
                 quizRunId_userId: { quizRunId: run.id, userId },
               },
-              create: { quizRunId: run.id, userId, score: bonus },
+              create: { quizRunId: run.id, userId, score: earlyJoinBonus },
               update: {},
             });
             // Enroll already charged ENTRY_COST; credit the pool here because
@@ -144,6 +145,49 @@ router.post("/enroll/:quizId", auth, requireMoneyEligibility("QUIZ_ENTRY"), asyn
               where: { id: run.id },
               data: { totalPrizeCredits: { increment: ENTRY_COST } },
             });
+          } else {
+            const scoreRow = await prisma.quizScore.findUnique({
+              where: {
+                quizRunId_userId: { quizRunId: run.id, userId },
+              },
+              select: { score: true },
+            });
+            earlyJoinBonus = Number(scoreRow?.score || 0);
+          }
+
+          // Heal Redis membership even when DB participant already exists —
+          // join-start enroll previously skipped /join sadd and answers failed
+          // with NOT_PARTICIPANT.
+          try {
+            await redis.sadd(
+              `quizRun:${run.id}:participants`,
+              String(userId)
+            );
+            await redis.zadd(
+              `quizRun:${run.id}:scores`,
+              "NX",
+              earlyJoinBonus,
+              String(userId)
+            );
+          } catch (redisErr) {
+            try {
+              const existing = await redis.zscore(
+                `quizRun:${run.id}:scores`,
+                String(userId)
+              );
+              if (existing == null) {
+                await redis.zadd(
+                  `quizRun:${run.id}:scores`,
+                  earlyJoinBonus,
+                  String(userId)
+                );
+              }
+            } catch {
+              console.warn(
+                "join-start redis heal:",
+                redisErr?.message || redisErr
+              );
+            }
           }
         } catch (partErr) {
           console.warn("join-start participant:", partErr?.message || partErr);
@@ -423,6 +467,29 @@ router.post("/:quizRunId/join", auth, async (req, res) => {
       };
     });
 
+    // Always heal Redis membership (also on alreadyJoined — join-start enroll
+    // creates the DB row first and used to skip this sadd).
+    await redis.sadd(`quizRun:${quizRunId}:participants`, String(user.id));
+    // Seed Redis ranking with early-join bonus (NX: do not clobber if already answering)
+    try {
+      await redis.zadd(
+        `quizRun:${quizRunId}:scores`,
+        "NX",
+        joinResult.earlyJoinBonus || 0,
+        String(user.id)
+      );
+    } catch {
+      // ioredis NX signature variants — fallback absolute set only if missing
+      const existing = await redis.zscore(`quizRun:${quizRunId}:scores`, String(user.id));
+      if (existing == null) {
+        await redis.zadd(
+          `quizRun:${quizRunId}:scores`,
+          joinResult.earlyJoinBonus || 0,
+          String(user.id)
+        );
+      }
+    }
+
     if (joinResult.alreadyJoined) {
       console.info("quiz.join.already", {
         quizRunId,
@@ -436,27 +503,6 @@ router.post("/:quizRunId/join", auth, async (req, res) => {
         earlyJoinBonus: joinResult.earlyJoinBonus,
         message: "Ya estabas inscrito",
       });
-    }
-
-    await redis.sadd(`quizRun:${quizRunId}:participants`, String(user.id));
-    // Seed Redis ranking with early-join bonus (NX: do not clobber if already answering)
-    try {
-      await redis.zadd(
-        `quizRun:${quizRunId}:scores`,
-        "NX",
-        joinResult.earlyJoinBonus,
-        String(user.id)
-      );
-    } catch {
-      // ioredis NX signature variants — fallback absolute set only if missing
-      const existing = await redis.zscore(`quizRun:${quizRunId}:scores`, String(user.id));
-      if (existing == null) {
-        await redis.zadd(
-          `quizRun:${quizRunId}:scores`,
-          joinResult.earlyJoinBonus,
-          String(user.id)
-        );
-      }
     }
 
     const rulesWithCredits = await calculateMaxCredits(

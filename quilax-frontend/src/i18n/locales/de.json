@@ -942,7 +942,7 @@
     "startBurstDone": "Los!",
     "startBurstHint": "Startet",
     "almostThere": "Fast geschafft",
-    "keepAppOpen": "Eintrag ist geschlossen. Lassen Sie die App geöffnet.",
+    "keepAppOpen": "Das Quiz startet bald. Du kannst in der App bleiben — 30 s vorher holen wir dich, und bei Verlassen der App gibt es eine laute Warnung.",
     "lobbyCountdown": "Beginnt in {{time}}",
     "readCarefully": "Lesen Sie sorgfältig",
     "correct": "Richtig",
@@ -983,7 +983,9 @@
     "reconnectingHint": "Das Spiel bleibt offen. Erneuter Versuch im Hintergrund.",
     "creditsPrize": "+{{n}} Credits",
     "leaveCountdown": "In der App bleiben",
-    "noCreditsPrize": "0 Credits"
+    "noCreditsPrize": "0 Credits",
+    "lobbyReturnNotifTitle": "⚠️ JETZT ZUM QUIZ ZURÜCK!",
+    "lobbyReturnNotifBody": "Nur noch Sekunden. Tippe auf die Warnung, um zurück in die Lobby zu kommen."
   },
   "enroll": {
     "kicker": "Einschreibung",

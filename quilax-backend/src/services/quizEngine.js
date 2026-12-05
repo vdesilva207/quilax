@@ -352,14 +352,48 @@ export async function submitAnswer({
 
   detectFastResponse({ responseTimeMs, userId, quizRunId });
 
-  // ⚡ check participante ultra rápido (Redis primero)
-  const isParticipant = await redis.sismember(
+  // ⚡ check participante ultra rápido (Redis primero); heal from DB if needed
+  let isParticipant = await redis.sismember(
     `quizRun:${quizRunId}:participants`,
     userId.toString()
   );
 
   if (!isParticipant) {
-    return { allowed: false, reason: "NOT_PARTICIPANT" };
+    const dbParticipant = await prisma.quizParticipant.findFirst({
+      where: { quizRunId, userId },
+      select: { id: true, score: true },
+    });
+    if (!dbParticipant) {
+      return { allowed: false, reason: "NOT_PARTICIPANT" };
+    }
+    try {
+      await redis.sadd(`quizRun:${quizRunId}:participants`, userId.toString());
+      const seed = Number(dbParticipant.score || 0);
+      try {
+        await redis.zadd(
+          `quizRun:${quizRunId}:scores`,
+          "NX",
+          seed,
+          userId.toString()
+        );
+      } catch {
+        const existing = await redis.zscore(
+          `quizRun:${quizRunId}:scores`,
+          userId.toString()
+        );
+        if (existing == null) {
+          await redis.zadd(
+            `quizRun:${quizRunId}:scores`,
+            seed,
+            userId.toString()
+          );
+        }
+      }
+      isParticipant = true;
+    } catch (healErr) {
+      console.error("Redis participant heal failed", healErr);
+      return { allowed: false, reason: "NOT_PARTICIPANT" };
+    }
   }
 
   // Obtener el run si no lo tenemos aún (para anti-cheat)
@@ -383,8 +417,12 @@ export async function submitAnswer({
   if (!antiCheat.allowed) return antiCheat;
 
   const question = questions[run.currentIndex];
+  const qid = Number(questionId);
 
-  if (!question || question.id !== questionId) {
+  if (
+    !question ||
+    (Number(question.id) !== qid && question.id !== questionId)
+  ) {
     return { allowed: false, reason: "INVALID_QUESTION" };
   }
 
