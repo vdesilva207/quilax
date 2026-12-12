@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Te han invitado a un quiz en vivo en Quilax. Abre la app y únete.">
+  <meta name="theme-color" content="#3B82F6">
+  <title>Quilax — Únete al quiz</title>
+  <link rel="icon" href="assets/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .invite-hero { padding: 4.5rem 0 3rem; text-align: center; }
+    .invite-hero h1 { font-size: clamp(1.75rem, 4vw, 2.75rem); margin: 0.5rem 0 0.75rem; }
+    .invite-id { font-family: Sora, system-ui, sans-serif; font-weight: 600; color: #64748b; font-size: 0.95rem; margin-bottom: 1.5rem; }
+    .invite-actions { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; }
+    .invite-actions .btn { min-width: min(100%, 280px); }
+    .invite-note { margin-top: 1.25rem; color: #64748b; font-size: 0.9rem; max-width: 28rem; margin-left: auto; margin-right: auto; }
+  </style>
+</head>
+<body>
+  <div class="gradient-bar" aria-hidden="true"></div>
+
+  <header class="header">
+    <div class="container header-inner">
+      <a class="brand" href="/">
+        <img src="assets/logo-glow.png" alt="Quilax" width="36" height="36" class="brand-logo">
+        <span class="brand-name">QUILAX</span>
+      </a>
+      <div class="header-actions">
+        <label class="lang-select-wrap">
+          <span class="sr-only">Idioma</span>
+          <select id="lang-select" class="lang-select" aria-label="Language">
+            <option value="es">Español</option>
+            <option value="en">English</option>
+            <option value="fr">Français</option>
+            <option value="de">Deutsch</option>
+            <option value="pt">Português</option>
+            <option value="nl">Nederlands</option>
+            <option value="it">Italiano</option>
+          </select>
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="invite-hero">
+      <div class="container">
+        <p class="badge" id="invite-badge" data-i18n-quiz="invite.badge">Invitación a un quiz en vivo</p>
+        <h1 id="invite-title" data-i18n-quiz="invite.title">Te esperan en Quilax</h1>
+        <p class="hero-subtitle" id="invite-subtitle" data-i18n-quiz="invite.subtitle">
+          Abre la app para unirte al mismo reloj, las mismas preguntas y el bote.
+        </p>
+        <p class="invite-id" id="invite-quiz-label" hidden></p>
+        <div class="invite-actions">
+          <button type="button" class="btn btn-lg btn-primary" id="cta-open-quiz">Abrir en Quilax</button>
+          <a class="btn btn-lg btn-ghost" id="cta-store" href="https://apps.apple.com/app/quilax">Descargar la app</a>
+        </div>
+        <p class="invite-note" id="invite-note" data-i18n-quiz="invite.note">
+          Si ya tienes Quilax instalado, el botón abre el quiz directamente.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p><a href="/">Quilax</a> · <span id="year"></span></p>
+    </div>
+  </footer>
+
+  <script src="js/locales.js"></script>
+  <script src="js/quiz-invite.js"></script>
+</body>
+</html>

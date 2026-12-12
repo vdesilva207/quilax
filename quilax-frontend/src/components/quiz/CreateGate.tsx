@@ -120,6 +120,9 @@ export default function CreateGate({ children }: CreateGateProps) {
           <Text style={styles.info}>{t('createGate.info', { count: PLAYS_PER_CREATE })}</Text>
         </InfoBar>
         <AppCard>
+          <Text style={styles.statusHeadline}>
+            {t('createGate.statusHeadline', { played, slots })}
+          </Text>
           <Text style={styles.count}>
             {played} {t('createGate.playedLabel')} · {created} {t('createGate.createdLabel')}
           </Text>
@@ -129,7 +132,11 @@ export default function CreateGate({ children }: CreateGateProps) {
           <View style={styles.barBg}>
             <View style={[styles.barFill, { width: `${pct}%` }]} />
           </View>
-          <Text style={styles.remaining}>{t('createGate.remaining', { count: remaining })}</Text>
+          <Text style={styles.remaining}>
+            {remaining > 0 && remaining <= 3
+              ? t('createGate.almostThere', { count: remaining })
+              : t('createGate.remaining', { count: remaining })}
+          </Text>
         </AppCard>
         <GradientButton
           label={t('createGate.searchQuizzes')}
@@ -148,6 +155,13 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.background,
   },
   info: { color: Colors.light.textSecondary, fontSize: 14, lineHeight: 20 },
+  statusHeadline: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: Colors.light.text,
+    marginBottom: Spacing.two,
+    letterSpacing: -0.2,
+  },
   count: {
     fontSize: 16,
     fontWeight: '700',

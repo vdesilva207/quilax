@@ -431,7 +431,7 @@ if (process.env.NODE_ENV === 'production' && process.env.ENABLE_CLUSTERING === '
             });
             child.on("exit", (code) => {
               console.log(`[bg] prisma migrate deploy exit=${code}`);
-              // Soft-launch: if DB has no published quizzes, seed 2–3 playable ones.
+              // Soft-launch: seed calendar quizzes if empty, or upgrade Smoke TF packs.
               import("./services/softlaunchSeedService.js")
                 .then(({ seedSoftlaunchQuizzes }) => seedSoftlaunchQuizzes())
                 .then((result) => {

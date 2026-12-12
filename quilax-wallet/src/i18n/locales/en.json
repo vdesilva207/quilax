@@ -195,7 +195,7 @@
   "home": {
     "title": "Wallet",
     "subtitleReady": "You can add credits by transfer and request withdrawals to your IBAN.",
-    "subtitlePending": "Add credits by bank transfer. Withdrawals are paid to your IBAN (manual, 1–3 business days).",
+    "subtitlePending": "Add credits by bank transfer. Withdrawals are paid to your IBAN in 1–3 business days.",
     "availableCredits": "Available credits",
     "identityVerified": "Identity verified on Quilax",
     "identityPending": "Identity pending",
@@ -222,10 +222,10 @@
     "linkStripe": "Link with Stripe",
     "actionAddCredits": "add credits",
     "actionWithdraw": "withdraw to bank account",
-    "manualRailsTitle": "Bank transfer (soft-launch)",
-    "manualRailsBody": "Add credits with IBAN + QLX reference. Withdrawals are paid to your IBAN in 1–3 business days.",
+    "manualRailsTitle": "Bank transfer",
+    "manualRailsBody": "Add credits with IBAN + QLX reference. Withdrawals land in your IBAN in 1–3 business days.",
     "howItWorksTitle": "How money works here",
-    "howItWorksBody": "1) Add credits: IBAN transfer with the reference we show you.\n2) The team confirms the deposit (1–3 business days) and credits your balance.\n3) Withdraw: amount + IBAN; manual payout in 1–3 days.\n4) On iOS you can also buy credits via the App Store (separate path)."
+    "howItWorksBody": "1) Add credits: IBAN transfer with the reference we show you.\n2) We confirm the deposit (usually 1–3 business days) and credit your balance.\n3) Withdraw: amount + IBAN; payout in 1–3 business days.\n4) On iOS you can also buy credits via the App Store."
   },
   "deposit": {
     "title": "Add credits",
@@ -263,9 +263,9 @@
     "confirmWithdraw": "Confirm withdrawal",
     "confirmWithdrawHint": "You are withdrawing {{credits}} credits ({{amount}}).",
     "withdrawAmount": "Withdraw {{amount}}",
-    "pendingReview": "Withdrawal received: pending manual review before bank payout.",
+    "pendingReview": "Withdrawal received — we’re preparing the bank transfer.",
     "manualSubtitle": "Minimum {{min}} credits. Paid by SEPA transfer.",
-    "manualCopy": "Enter the IBAN to receive funds. An admin will send the transfer (usually 1–3 business days).",
+    "manualCopy": "Enter the IBAN where you want to receive funds. Transfer usually arrives in 1–3 business days.",
     "needIban": "Enter a valid IBAN",
     "needAccountName": "Enter the account holder name",
     "ibanLabel": "Destination IBAN",

@@ -7,15 +7,30 @@ export const PLAY_STORE_URL =
   process.env.EXPO_PUBLIC_PLAY_STORE_URL ||
   'https://play.google.com/store/apps/details?id=com.quilax.app';
 
-/** Public web host for shareable quiz links (falls back to current origin / localhost). */
+/** Public web host for shareable quiz links (marketing site with /quiz/:id landing). */
 export function getPublicWebOrigin() {
+  const fromEnv = (process.env.EXPO_PUBLIC_WEB_URL || '').replace(/\/$/, '');
+  if (fromEnv) return fromEnv;
+
+  // Native / TF builds: always point to the public marketing host.
+  // Web: prefer current origin only when it is already a public appquilax host.
   if (typeof window !== 'undefined' && window.location?.origin) {
-    return window.location.origin.replace(/\/$/, '');
+    const origin = window.location.origin.replace(/\/$/, '');
+    try {
+      const host = new URL(origin).hostname;
+      if (
+        host === 'appquilax.com' ||
+        host === 'www.appquilax.com' ||
+        /\.appquilax\.com$/i.test(host)
+      ) {
+        return origin;
+      }
+    } catch {
+      /* ignore */
+    }
   }
-  return (
-    process.env.EXPO_PUBLIC_WEB_URL ||
-    'https://quilax.app'
-  ).replace(/\/$/, '');
+
+  return 'https://appquilax.com';
 }
 
 export function buildQuizShareUrl(quizId: string | number) {

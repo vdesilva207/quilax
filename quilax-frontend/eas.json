@@ -27,7 +27,8 @@
         "EXPO_PUBLIC_SOFT_LAUNCH": "true",
         "EXPO_PUBLIC_API_URL": "https://api.appquilax.com",
         "EXPO_PUBLIC_WALLET_URL": "https://gestion.appquilax.com",
-        "EXPO_PUBLIC_SOCKET_URL": "https://api.appquilax.com"
+        "EXPO_PUBLIC_SOCKET_URL": "https://api.appquilax.com",
+        "EXPO_PUBLIC_WEB_URL": "https://appquilax.com"
       }
     },
     "testflight": {
@@ -44,7 +45,8 @@
         "EXPO_PUBLIC_SOFT_LAUNCH": "true",
         "EXPO_PUBLIC_API_URL": "https://api.appquilax.com",
         "EXPO_PUBLIC_WALLET_URL": "https://gestion.appquilax.com",
-        "EXPO_PUBLIC_SOCKET_URL": "https://api.appquilax.com"
+        "EXPO_PUBLIC_SOCKET_URL": "https://api.appquilax.com",
+        "EXPO_PUBLIC_WEB_URL": "https://appquilax.com"
       }
     },
     "play": {
@@ -59,7 +61,8 @@
         "EXPO_PUBLIC_SKIP_EMAIL_VERIFICATION": "false",
         "EXPO_PUBLIC_API_URL": "https://api.appquilax.com",
         "EXPO_PUBLIC_WALLET_URL": "https://gestion.appquilax.com",
-        "EXPO_PUBLIC_SOCKET_URL": "https://api.appquilax.com"
+        "EXPO_PUBLIC_SOCKET_URL": "https://api.appquilax.com",
+        "EXPO_PUBLIC_WEB_URL": "https://appquilax.com"
       }
     },
     "production": {
@@ -76,7 +79,8 @@
         "EXPO_PUBLIC_SKIP_EMAIL_VERIFICATION": "false",
         "EXPO_PUBLIC_API_URL": "https://api.appquilax.com",
         "EXPO_PUBLIC_WALLET_URL": "https://gestion.appquilax.com",
-        "EXPO_PUBLIC_SOCKET_URL": "https://api.appquilax.com"
+        "EXPO_PUBLIC_SOCKET_URL": "https://api.appquilax.com",
+        "EXPO_PUBLIC_WEB_URL": "https://appquilax.com"
       }
     }
   },

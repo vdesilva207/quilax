@@ -1,7 +1,7 @@
 /**
- * Non-destructive soft-launch quiz seed.
- * Creates 2–3 PUBLISHED quizzes with schedules in the near future.
- * Does NOT finish/cancel existing quizzes.
+ * Soft-launch quiz calendar seed.
+ * Creates PUBLISHED join-start quizzes (lobby ~90s after first join).
+ * Does NOT finish/cancel unrelated quizzes unless force / smoke refresh.
  */
 import bcrypt from 'bcryptjs';
 import prisma from '../lib/prisma.js';
@@ -44,13 +44,13 @@ const DEFAULT_QUESTIONS = [
   },
 ];
 
+/** Curated live packs — product titles, not QA smoke labels. */
 const QUIZ_PACKS = [
   {
-    title: 'Smoke TF · Europa Express',
+    title: 'Europa Express',
     category: 'Geografía',
     credits: 5,
-    subtitle:
-      '5 preguntas rápidas para validar lobby, tiempos y ranking en TestFlight.',
+    subtitle: 'Capitales, países y mares. Partida rápida lista para unirte ya.',
     questions: [
       {
         text: '¿Cuál es la capital de Portugal?',
@@ -90,11 +90,10 @@ const QUIZ_PACKS = [
     ],
   },
   {
-    title: 'Smoke TF · Mente Numérica',
+    title: 'Mente Numérica',
     category: 'Matemáticas',
     credits: 5,
-    subtitle:
-      'Preguntas de cálculo simple para comprobar respuesta, score y corrección.',
+    subtitle: 'Cálculo mental contra el reloj. Velocidad + precisión.',
     questions: [
       DEFAULT_QUESTIONS[1],
       {
@@ -128,11 +127,10 @@ const QUIZ_PACKS = [
     ],
   },
   {
-    title: 'Smoke TF · Ciencia al Instante',
+    title: 'Ciencia al Instante',
     category: 'Ciencias',
     credits: 10,
-    subtitle:
-      'Contenido variado para validar una partida completa con bote mayor.',
+    subtitle: 'Planetas, química y datos que todos creen saber.',
     questions: [
       DEFAULT_QUESTIONS[2],
       {
@@ -159,7 +157,132 @@ const QUIZ_PACKS = [
       DEFAULT_QUESTIONS[3],
     ],
   },
+  {
+    title: 'Cultura Pop Flash',
+    category: 'Entretenimiento',
+    credits: 5,
+    subtitle: 'Cine, música y series. Ideal para compartir con amigos.',
+    questions: [
+      {
+        text: '¿Quién dirigió Titanic (1997)?',
+        correct: 'James Cameron',
+        wrong: ['Steven Spielberg', 'Christopher Nolan', 'Ridley Scott'],
+        readTime: 4,
+        answerTime: 12,
+      },
+      {
+        text: '¿Qué instrumento tocaba principalmente Freddie Mercury?',
+        correct: 'Piano',
+        wrong: ['Guitarra', 'Batería', 'Saxofón'],
+        readTime: 4,
+        answerTime: 11,
+      },
+      {
+        text: 'En Star Wars, ¿cómo se llama el maestro de Luke?',
+        correct: 'Yoda',
+        wrong: ['Obi-Wan Kenobi', 'Darth Vader', 'Mace Windu'],
+        readTime: 4,
+        answerTime: 11,
+      },
+      {
+        text: '¿Cuántos anillos tiene el logo olímpico?',
+        correct: '5',
+        wrong: ['4', '6', '7'],
+        readTime: 3,
+        answerTime: 10,
+      },
+      {
+        text: '¿Qué película ganó el Oscar a Mejor Película en 2020 (ceremonia)?',
+        correct: 'Parásitos',
+        wrong: ['1917', 'Joker', 'Once Upon a Time in Hollywood'],
+        readTime: 5,
+        answerTime: 12,
+      },
+    ],
+  },
+  {
+    title: 'Historia Express',
+    category: 'Historia',
+    credits: 8,
+    subtitle: 'Fechas y hechos clave. Cinco preguntas, bote real.',
+    questions: [
+      DEFAULT_QUESTIONS[3],
+      {
+        text: '¿En qué año cayó el Muro de Berlín?',
+        correct: '1989',
+        wrong: ['1991', '1985', '1979'],
+        readTime: 4,
+        answerTime: 12,
+      },
+      {
+        text: '¿Quién fue el primer emperador de Roma?',
+        correct: 'Augusto',
+        wrong: ['Julio César', 'Nerón', 'Constantino'],
+        readTime: 5,
+        answerTime: 12,
+      },
+      {
+        text: '¿Quién pintó la Mona Lisa?',
+        correct: 'Leonardo da Vinci',
+        wrong: ['Miguel Ángel', 'Rafael', 'Donatello'],
+        readTime: 4,
+        answerTime: 11,
+      },
+      {
+        text: 'La Revolución Francesa empezó en…',
+        correct: '1789',
+        wrong: ['1776', '1812', '1848'],
+        readTime: 4,
+        answerTime: 11,
+      },
+    ],
+  },
+  {
+    title: 'Deportes Relámpago',
+    category: 'Deportes',
+    credits: 5,
+    subtitle: 'Fútbol, olimpiadas y marcas. Entra y juega en minutos.',
+    questions: [
+      {
+        text: '¿Cuántos jugadores hay por equipo en un partido de fútbol 11?',
+        correct: '11',
+        wrong: ['10', '12', '9'],
+        readTime: 3,
+        answerTime: 10,
+      },
+      {
+        text: '¿En qué ciudad se celebraron los JJOO de 1992?',
+        correct: 'Barcelona',
+        wrong: ['Madrid', 'Seúl', 'Atlanta'],
+        readTime: 4,
+        answerTime: 11,
+      },
+      {
+        text: 'Un set de tenis se gana normalmente al llegar a…',
+        correct: '6 juegos (con margen)',
+        wrong: ['5 juegos', '10 puntos', '4 sets'],
+        readTime: 5,
+        answerTime: 12,
+      },
+      {
+        text: '¿Qué país ganó el Mundial de fútbol 2010?',
+        correct: 'España',
+        wrong: ['Brasil', 'Alemania', 'Holanda'],
+        readTime: 4,
+        answerTime: 11,
+      },
+      {
+        text: 'En baloncesto NBA, un tiro libre vale…',
+        correct: '1 punto',
+        wrong: ['2 puntos', '3 puntos', '0.5 puntos'],
+        readTime: 3,
+        answerTime: 10,
+      },
+    ],
+  },
 ];
+
+const SMOKE_TITLE_PREFIX = 'Smoke TF';
 
 function questionCreates(slice) {
   return slice.map((q) => ({
@@ -188,13 +311,15 @@ async function ensureHostUser() {
       isBanned: false,
       emailVerified: true,
       isOver18: true,
+      fullName: 'Quilax Oficial',
+      username: 'quilax',
     },
     create: {
       email,
       password: passwordHash,
       adminPassword: passwordHash,
       role: 'ADMIN',
-      fullName: 'Quilax Softlaunch',
+      fullName: 'Quilax Oficial',
       username: 'quilax',
       balance: 500,
       isOver18: true,
@@ -203,7 +328,6 @@ async function ensureHostUser() {
     },
   });
 
-  // Ensure playable balance for TF smoke without granting infinite credits on every seed
   if ((user.balance || 0) < 50) {
     return prisma.user.update({
       where: { id: user.id },
@@ -213,11 +337,7 @@ async function ensureHostUser() {
   return user;
 }
 
-/**
- * @param {{ force?: boolean }} [opts]
- * @returns {Promise<{ created: object[], skipped: boolean, hostEmail: string }>}
- */
-/** Soft-launch TF quizzes: lobby starts ~90s after first join (tips=join-start). */
+/** Soft-launch quizzes: lobby starts ~90s after first join (tips=join-start). */
 export function isJoinStartQuiz(quiz) {
   if (!quiz) return false;
   return (
@@ -226,10 +346,61 @@ export function isJoinStartQuiz(quiz) {
   );
 }
 
+async function countPublished() {
+  return prisma.quiz.count({ where: { status: 'PUBLISHED' } });
+}
+
+async function onlySmokePublished() {
+  const published = await prisma.quiz.findMany({
+    where: { status: 'PUBLISHED' },
+    select: { id: true, title: true, tips: true, description: true },
+    take: 40,
+  });
+  if (published.length === 0) return false;
+  return published.every(
+    (q) =>
+      String(q.title || '').startsWith(SMOKE_TITLE_PREFIX) ||
+      String(q.description || '').includes('Smoke TestFlight'),
+  );
+}
+
+async function retireCalendarQuizzes() {
+  await prisma.quiz.updateMany({
+    where: {
+      status: 'PUBLISHED',
+      OR: [
+        { tips: 'join-start' },
+        { title: { startsWith: SMOKE_TITLE_PREFIX } },
+        { description: { contains: '[join-start]' } },
+        { description: { contains: 'Smoke TestFlight' } },
+        { title: { in: QUIZ_PACKS.map((p) => p.title) } },
+      ],
+    },
+    data: { status: 'FINISHED' },
+  });
+  await prisma.quizRun.updateMany({
+    where: {
+      phase: { not: 'FINISHED' },
+      OR: [
+        { quiz: { title: { startsWith: SMOKE_TITLE_PREFIX } } },
+        { quiz: { tips: 'join-start' } },
+        { quiz: { title: { in: QUIZ_PACKS.map((p) => p.title) } } },
+      ],
+    },
+    data: { phase: 'FINISHED', phaseEndsAt: new Date() },
+  });
+}
+
+/**
+ * @param {{ force?: boolean }} [opts]
+ * @returns {Promise<{ created: object[], skipped: boolean, hostEmail: string|null, reason?: string }>}
+ */
 export async function seedSoftlaunchQuizzes(opts = {}) {
   const force = !!opts.force;
-  const existing = await prisma.quiz.count({ where: { status: 'PUBLISHED' } });
-  if (existing > 0 && !force) {
+  const existing = await countPublished();
+  const smokeOnly = !force && existing > 0 ? await onlySmokePublished() : false;
+
+  if (existing > 0 && !force && !smokeOnly) {
     return {
       created: [],
       skipped: true,
@@ -240,26 +411,8 @@ export async function seedSoftlaunchQuizzes(opts = {}) {
 
   const host = await ensureHostUser();
 
-  // Retire previous smoke quizzes so home only shows fresh join-start ones.
-  if (force) {
-    await prisma.quiz.updateMany({
-      where: {
-        status: 'PUBLISHED',
-        OR: [
-          { tips: 'join-start' },
-          { title: { startsWith: 'Smoke TF' } },
-          { description: { contains: '[join-start]' } },
-        ],
-      },
-      data: { status: 'FINISHED' },
-    });
-    await prisma.quizRun.updateMany({
-      where: {
-        phase: { not: 'FINISHED' },
-        quiz: { title: { startsWith: 'Smoke TF' } },
-      },
-      data: { phase: 'FINISHED', phaseEndsAt: new Date() },
-    });
+  if (force || smokeOnly) {
+    await retireCalendarQuizzes();
   }
 
   const now = Date.now();
@@ -279,7 +432,7 @@ export async function seedSoftlaunchQuizzes(opts = {}) {
         category: spec.category,
         language: 'es',
         tips: 'join-start',
-        description: `Smoke TestFlight. ${spec.subtitle} [join-start]`,
+        description: `${spec.subtitle} [join-start]`,
         schedules: { create: { scheduledAt, status: 'RESERVED' } },
         rewardRules: {
           create: [
@@ -295,6 +448,7 @@ export async function seedSoftlaunchQuizzes(opts = {}) {
         title: true,
         credits: true,
         tips: true,
+        category: true,
         schedules: { select: { scheduledAt: true } },
       },
     });
@@ -302,10 +456,16 @@ export async function seedSoftlaunchQuizzes(opts = {}) {
       id: quiz.id,
       title: quiz.title,
       credits: quiz.credits,
+      category: quiz.category,
       joinStart: true,
       scheduledAt: quiz.schedules[0]?.scheduledAt,
     });
   }
 
-  return { created, skipped: false, hostEmail: host.email };
+  return {
+    created,
+    skipped: false,
+    hostEmail: host.email,
+    reason: smokeOnly ? 'upgraded_smoke_to_calendar' : undefined,
+  };
 }

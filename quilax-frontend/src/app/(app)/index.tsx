@@ -505,6 +505,7 @@ export default function HomeScreen() {
   const hotCategories = homeData?.hotCategories || [];
   const mySeason = homeData?.mySeason || null;
   const playStreak = homeData?.playStreak ?? 0;
+  const featuredCreators = homeData?.featuredCreators || [];
 
   const seasonEndsLabel = useMemo(
     () => (endsAt != null ? formatShortCountdown(endsAt - now) : null),
@@ -636,6 +637,55 @@ export default function HomeScreen() {
         paidPlaces={paidPlaces}
         onOpenSeason={() => router.push('/(app)/season')}
       />
+
+      {featuredCreators.length > 0 ? (
+        <AppSection title={t('home.featuredCreators')} accentIndex={0}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.creatorsRow}
+          >
+            {featuredCreators.map((creator: any) => {
+              const label =
+                creator.username ||
+                creator.fullName ||
+                t('home.player', { id: creator.id });
+              return (
+                <Pressable
+                  key={`creator-${creator.id}`}
+                  onPress={() =>
+                    router.push(`/(app)/profile/${creator.id}` as any)
+                  }
+                  style={({ pressed }) => [
+                    styles.creatorChip,
+                    pressed && { opacity: 0.88 },
+                  ]}
+                  accessibilityRole="button"
+                >
+                  <View style={styles.creatorAvatar}>
+                    {creator.profilePhoto ? (
+                      <Image
+                        source={{ uri: creator.profilePhoto }}
+                        style={styles.creatorAvatarImg}
+                      />
+                    ) : (
+                      <Text style={styles.creatorInitial}>
+                        {String(label).slice(0, 1).toUpperCase()}
+                      </Text>
+                    )}
+                  </View>
+                  <Text style={styles.creatorName} numberOfLines={1}>
+                    {label}
+                  </Text>
+                  <Text style={styles.creatorMeta}>
+                    {t('home.creatorQuizzes', { n: creator.publishedCount ?? 0 })}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </AppSection>
+      ) : null}
 
       <AppSection title={t('home.newQuizzes')} accentIndex={1}>
         {newest.length === 0 ? (
@@ -845,6 +895,46 @@ const styles = StyleSheet.create({
   streakText: {
     marginTop: 4,
     fontSize: 13,
+    fontWeight: '600',
+    color: Colors.light.textSecondary,
+  },
+  creatorsRow: {
+    paddingHorizontal: Spacing.four,
+    gap: 12,
+    paddingBottom: 4,
+  },
+  creatorChip: {
+    width: 128,
+    padding: 12,
+    borderRadius: 16,
+    backgroundColor: Colors.light.backgroundElement,
+    borderWidth: 1,
+    borderColor: Colors.light.backgroundSelected,
+  },
+  creatorAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: Colors.light.backgroundSelected,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    marginBottom: 8,
+  },
+  creatorAvatarImg: { width: 40, height: 40 },
+  creatorInitial: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: Colors.light.text,
+  },
+  creatorName: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: Colors.light.text,
+  },
+  creatorMeta: {
+    marginTop: 4,
+    fontSize: 12,
     fontWeight: '600',
     color: Colors.light.textSecondary,
   },

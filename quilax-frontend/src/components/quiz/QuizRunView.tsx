@@ -36,6 +36,7 @@ import {
 } from '@/lib/lobbyReturnNotification';
 import { useAuth } from '@/context/AuthContext';
 import { useQuizPlayUi } from '@/context/QuizPlayUiContext';
+import { hapticAnswerResult, hapticFinish, hapticSelect } from '@/lib/playHaptics';
 
 /** Soft Quilax accents (not solid “trivia tile” colors) */
 const OPTION_ACCENTS = [
@@ -466,6 +467,7 @@ export default function QuizRunView({ runId }: QuizRunViewProps) {
     }
     let cancelled = false;
     setFinishCeremony(true);
+    void hapticFinish();
     const t = setTimeout(() => {
       if (!cancelled) setFinishCeremony(false);
     }, 2200);
@@ -647,6 +649,7 @@ export default function QuizRunView({ runId }: QuizRunViewProps) {
       return;
     }
     submittingRef.current = true;
+    void hapticSelect();
     setSelectedAnswer(answerText);
     setSubmitting(true);
     setError(null);
@@ -672,6 +675,7 @@ export default function QuizRunView({ runId }: QuizRunViewProps) {
       }
       setSubmitted(true);
       setLastResult({ isCorrect: result?.isCorrect, score: result?.score });
+      void hapticAnswerResult(result?.isCorrect);
     } catch (err: any) {
       setError(err.message || t('quizPlay.answerError'));
       setSelectedAnswer(null);

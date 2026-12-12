@@ -6,20 +6,66 @@ const router = express.Router();
 
 function mapHomeQuiz(q) {
   const nextSchedule = q.schedules?.[0]?.scheduledAt ?? null;
+  const enrollments = q._count?.enrollments ?? 0;
+  const credits = Number(q.credits) || 0;
   return {
     id: q.id,
     title: q.title,
     status: q.status,
     difficulty: q.difficulty,
-    category: null,
-    language: null,
+    category: q.category ?? null,
+    language: q.language ?? null,
     createdAt: q.createdAt,
     creator: q.creator,
-    enrollmentCount: q._count?.enrollments ?? 0,
+    enrollmentCount: enrollments,
     playCount: q._count?.quizRuns ?? 0,
     nextScheduledAt: nextSchedule,
-    estimatedPrize: null,
+    estimatedPrize: credits > 0 ? credits * Math.max(enrollments, 1) : null,
   };
+}
+
+/** Consecutive calendar days (UTC) with at least one finished match. */
+async function computePlayStreak(userId) {
+  const rows = await prisma.quizParticipant.findMany({
+    where: {
+      userId,
+      quizRun: { phase: "FINISHED" },
+    },
+    select: {
+      joinedAt: true,
+      quizRun: { select: { finishedAt: true } },
+    },
+    orderBy: { joinedAt: "desc" },
+    take: 90,
+  });
+  if (!rows.length) return 0;
+
+  const dayKeys = new Set();
+  for (const row of rows) {
+    const raw = row.quizRun?.finishedAt || row.joinedAt;
+    if (!raw) continue;
+    dayKeys.add(new Date(raw).toISOString().slice(0, 10));
+  }
+  if (!dayKeys.size) return 0;
+
+  const cursor = new Date();
+  cursor.setUTCHours(0, 0, 0, 0);
+  const todayKey = cursor.toISOString().slice(0, 10);
+  const yesterday = new Date(cursor);
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  const yesterdayKey = yesterday.toISOString().slice(0, 10);
+
+  if (!dayKeys.has(todayKey) && !dayKeys.has(yesterdayKey)) return 0;
+  if (!dayKeys.has(todayKey)) {
+    cursor.setUTCDate(cursor.getUTCDate() - 1);
+  }
+
+  let streak = 0;
+  while (dayKeys.has(cursor.toISOString().slice(0, 10))) {
+    streak += 1;
+    cursor.setUTCDate(cursor.getUTCDate() - 1);
+  }
+  return streak;
 }
 
 const quizListInclude = {
@@ -169,7 +215,7 @@ router.get("/", auth, async (req, res) => {
         enrollmentId: enrollment.id,
         quizId: quiz.id,
         title: quiz.title,
-        category: null,
+        category: quiz.category || null,
         enrollmentCount: quiz._count?.enrollments || 0,
         startsAt: futureSchedule?.scheduledAt || activeRun?.startedAt || null,
         activeRunId: activeRun?.id || null,
@@ -180,6 +226,59 @@ router.get("/", auth, async (req, res) => {
     const mappedNewest = newestQuizzes.map(mapHomeQuiz);
     const mappedHottest = hottestQuizzes.map(mapHomeQuiz);
 
+    const [playStreak, featuredCreatorRowsRaw] = await Promise.all([
+      computePlayStreak(userId),
+      prisma.quiz.groupBy({
+        by: ["creatorId"],
+        where: { status: "PUBLISHED" },
+        _count: { _all: true },
+      }),
+    ]);
+    const featuredCreatorRows = [...featuredCreatorRowsRaw]
+      .sort((a, b) => (b._count?._all || 0) - (a._count?._all || 0))
+      .slice(0, 6);
+
+    const creatorIds = featuredCreatorRows.map((r) => r.creatorId);
+    const creatorUsers =
+      creatorIds.length === 0
+        ? []
+        : await prisma.user.findMany({
+            where: { id: { in: creatorIds } },
+            select: {
+              id: true,
+              username: true,
+              fullName: true,
+              profilePhoto: true,
+            },
+          });
+    const creatorById = new Map(creatorUsers.map((u) => [u.id, u]));
+    const featuredCreators = featuredCreatorRows
+      .map((row) => {
+        const user = creatorById.get(row.creatorId);
+        if (!user) return null;
+        return {
+          id: user.id,
+          username: user.username,
+          fullName: user.fullName,
+          profilePhoto: user.profilePhoto,
+          publishedCount: row._count?._all ?? 0,
+        };
+      })
+      .filter(Boolean);
+
+    const hotCategoryMap = new Map();
+    for (const q of [...newestQuizzes, ...hottestQuizzes]) {
+      const cat = q.category;
+      if (!cat) continue;
+      hotCategoryMap.set(cat, (hotCategoryMap.get(cat) || 0) + 1);
+    }
+    const hotCategories = [...hotCategoryMap.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8)
+      .map(([category, count]) => ({ category, count }));
+
+    const nextFromNewest = mappedNewest[0] || mappedHottest[0] || null;
+
     res.json({
       success: true,
       data: {
@@ -187,7 +286,7 @@ router.get("/", auth, async (req, res) => {
         newestQuizzes: mappedNewest,
         seasonRanking,
         recentActivity,
-        quickPlayQuiz: mappedNewest[0] || null,
+        quickPlayQuiz: nextFromNewest,
         currentSeason: currentSeason
           ? {
               id: currentSeason.id,
@@ -197,20 +296,22 @@ router.get("/", auth, async (req, res) => {
           : null,
         myUpcomingEnrollments,
         upcomingCount: myUpcomingEnrollments.length,
-        hotCategories: [],
+        hotCategories,
+        playStreak,
+        featuredCreators,
         nextQuiz: myUpcomingEnrollments[0]
           ? {
               id: myUpcomingEnrollments[0].quizId,
               title: myUpcomingEnrollments[0].title,
-              category: null,
+              category: myUpcomingEnrollments[0].category || null,
               nextScheduledAt: myUpcomingEnrollments[0].startsAt,
             }
-          : mappedNewest[0]
+          : nextFromNewest
             ? {
-                id: mappedNewest[0].id,
-                title: mappedNewest[0].title,
-                category: null,
-                nextScheduledAt: mappedNewest[0].nextScheduledAt,
+                id: nextFromNewest.id,
+                title: nextFromNewest.title,
+                category: nextFromNewest.category,
+                nextScheduledAt: nextFromNewest.nextScheduledAt,
               }
             : null,
       },
