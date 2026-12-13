@@ -1,4 +1,4 @@
-import { Text, StyleSheet, TextInput, Alert, Pressable, Share, Platform } from 'react-native';
+import { View, Text, StyleSheet, TextInput, Alert, Pressable, Share, Platform } from 'react-native';
 import { Colors, Spacing } from '@/constants/theme';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -124,22 +124,24 @@ export default function AccountSettingsScreen() {
             {exporting ? t('common.loading') : t('settings.account.exportButton')}
           </Text>
         </Pressable>
-        <FieldLabel>{t('settings.account.deletePasswordLabel')}</FieldLabel>
-        <PasswordInput
-          containerStyle={styles.fieldGap}
-          placeholder={t('settings.account.deletePasswordPlaceholder')}
-          value={deletePassword}
-          onChangeText={setDeletePassword}
-        />
-        <Pressable
-          style={[styles.deleteBtn, deleting && styles.deleteBtnDisabled]}
-          onPress={confirmDelete}
-          disabled={deleting}
-        >
-          <Text style={styles.deleteBtnText}>
-            {deleting ? t('common.saving') : t('settings.account.deleteButton')}
-          </Text>
-        </Pressable>
+        <View style={styles.deleteConfirmBox}>
+          <Text style={styles.deleteConfirmHint}>{t('settings.account.deletePasswordLabel')}</Text>
+          <PasswordInput
+            containerStyle={styles.fieldGap}
+            placeholder={t('settings.account.deletePasswordPlaceholder')}
+            value={deletePassword}
+            onChangeText={setDeletePassword}
+          />
+          <Pressable
+            style={[styles.deleteBtn, deleting && styles.deleteBtnDisabled]}
+            onPress={confirmDelete}
+            disabled={deleting}
+          >
+            <Text style={styles.deleteBtnText}>
+              {deleting ? t('common.saving') : t('settings.account.deleteButton')}
+            </Text>
+          </Pressable>
+        </View>
       </AppSection>
     </AppScreen>
   );
@@ -166,6 +168,20 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: Colors.light.textSecondary,
     marginBottom: Spacing.three,
+  },
+  deleteConfirmBox: {
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(180,35,24,0.22)',
+    backgroundColor: 'rgba(180,35,24,0.04)',
+    padding: Spacing.three,
+    gap: Spacing.two,
+  },
+  deleteConfirmHint: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '700',
+    color: Colors.light.text,
   },
   deleteBtn: {
     backgroundColor: '#B42318',

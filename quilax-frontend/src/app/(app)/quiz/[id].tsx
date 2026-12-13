@@ -354,6 +354,7 @@ export default function QuizDetailScreen() {
       : null;
   const creditsFmt = (n: number) =>
     t('quizDetail.creditsAmount', { n: formatCredits(n, i18n.language) });
+  const isPlayedOut = ['finished', 'past'].includes(String(quiz.joinBlockedReason || ''));
 
   return (
     <AppScreen>
@@ -369,16 +370,41 @@ export default function QuizDetailScreen() {
           if (quiz.status === 'REJECTED') {
             return `${t('createQuiz.status.REJECTED')} · ${qBadge}`;
           }
+          if (isPlayedOut) {
+            return t('quizDetail.playedBadge');
+          }
           return qBadge;
         })()}
         showBack
       />
 
       <ScrollView contentContainerStyle={{ paddingBottom: Spacing.six }}>
+        {isPlayedOut ? (
+          <View style={styles.playedBanner}>
+            <Text style={styles.playedBannerText}>
+              {joinBlockedMessage(t, quiz.joinBlockedReason, quiz.status)}
+            </Text>
+          </View>
+        ) : null}
+
+        <View
+          style={isPlayedOut ? styles.playedDim : undefined}
+          pointerEvents={isPlayedOut ? 'none' : 'auto'}
+        >
         {quiz.coverImage ? (
-          <Image source={{ uri: quiz.coverImage }} style={styles.cover} resizeMode="cover" />
+          <Image
+            source={{ uri: quiz.coverImage }}
+            style={[styles.cover, isPlayedOut && styles.coverPlayed]}
+            resizeMode="cover"
+          />
         ) : (
-          <View style={[styles.coverPlaceholder, { backgroundColor: pastel.bg }]}>
+          <View
+            style={[
+              styles.coverPlaceholder,
+              { backgroundColor: pastel.bg },
+              isPlayedOut && styles.coverPlayed,
+            ]}
+          >
             <Text style={[styles.coverPlaceholderText, { color: pastel.text }]}>
               {t('quizDetail.noCoverPhoto')}
             </Text>
@@ -605,6 +631,7 @@ export default function QuizDetailScreen() {
             <Text style={styles.tipItem}>· {t('quizDetail.warnDontLeave')}</Text>
           </View>
         </AppSection>
+        </View>
       </ScrollView>
 
       <QuizEnrollModal
@@ -663,11 +690,34 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: Colors.light.background,
   },
+  playedBanner: {
+    marginHorizontal: Spacing.four,
+    marginBottom: Spacing.three,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    backgroundColor: 'rgba(28,25,23,0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(28,25,23,0.12)',
+  },
+  playedBannerText: {
+    ...titleTypeface,
+    fontSize: 15,
+    fontWeight: '800',
+    color: Colors.light.textSecondary,
+    textAlign: 'center',
+  },
+  playedDim: {
+    opacity: 0.42,
+  },
   cover: {
     width: '100%',
     height: 180,
     borderRadius: 12,
     marginBottom: Spacing.three,
+  },
+  coverPlayed: {
+    tintColor: undefined,
   },
   coverPlaceholder: {
     width: '100%',

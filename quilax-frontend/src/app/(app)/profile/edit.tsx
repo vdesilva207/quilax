@@ -32,34 +32,37 @@ export default function EditProfileScreen() {
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   const pickAvatar = async () => {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      Alert.alert(t('profile.permissionTitle'), t('profile.galleryPermissionBody'));
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      // Avoid native circular crop UI that can clip the avatar to a semicircle
-      allowsEditing: false,
-      quality: 0.4,
-      base64: true,
-    });
-    if (result.canceled || !result.assets?.[0]) return;
-    const asset = result.assets[0];
-
-    setUploadingPhoto(true);
     try {
-      // Cap ~1.5MB decoded; backend allows 6mb JSON for data URLs.
-      const dataUrl = await assetToDataUrl(asset, { maxBytes: 1_500_000 });
-      const data = await apiClient.put('/profile/profile-photo', { profilePhoto: dataUrl });
-      const nextPhoto = data.user?.profilePhoto || dataUrl;
-      setPhotoUri(nextPhoto);
-      setUser?.({ ...user, profilePhoto: nextPhoto });
-      Alert.alert(t('common.done'), t('profile.photoUpdated'));
+      // Let the OS prompt — don't hard-block on limited/undetermined access (iOS).
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (perm.status === 'denied' && perm.canAskAgain === false) {
+        Alert.alert(t('profile.permissionTitle'), t('profile.galleryPermissionBody'));
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: false,
+        quality: 0.55,
+        base64: true,
+      });
+      if (result.canceled || !result.assets?.[0]) return;
+      const asset = result.assets[0];
+
+      setUploadingPhoto(true);
+      try {
+        const dataUrl = await assetToDataUrl(asset, { maxBytes: 1_500_000 });
+        const data = await apiClient.put('/profile/profile-photo', { profilePhoto: dataUrl });
+        const nextPhoto = data.user?.profilePhoto || data.profilePhoto || dataUrl;
+        setPhotoUri(nextPhoto);
+        setUser?.({ ...user, profilePhoto: nextPhoto });
+        Alert.alert(t('common.done'), t('profile.photoUpdated'));
+      } catch (e: any) {
+        Alert.alert(t('common.error'), e?.message || t('profile.uploadPhotoError'));
+      } finally {
+        setUploadingPhoto(false);
+      }
     } catch (e: any) {
       Alert.alert(t('common.error'), e?.message || t('profile.uploadPhotoError'));
-    } finally {
-      setUploadingPhoto(false);
     }
   };
 

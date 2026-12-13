@@ -16,7 +16,7 @@ export default function RootLayout() {
   return (
     <SessionBootstrap>
       <SecureSessionGuard>
-        <StatusBar style="auto" />
+        <StatusBar style="light" />
         <Stack
           screenOptions={{
             headerShown: false,

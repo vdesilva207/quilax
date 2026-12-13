@@ -128,7 +128,7 @@
     "profile": "Profil",
     "wallet": "Gestion",
     "messages": "Messages",
-    "settings": "Réglages"
+    "settings": "Paramètres"
   },
   "auth": {
     "login": "Connexion",
@@ -421,7 +421,7 @@
   },
   "settings": {
     "title": "Paramètres",
-    "subtitle": "Compte, confidentialité et aide",
+    "subtitle": "Compte, sécurité et préférences",
     "options": "Options",
     "personalInfo": "Informations personnelles",
     "bankAccount": "Compte bancaire",
@@ -459,8 +459,8 @@
       "saveError": "Enregistrement impossible",
       "deleteSection": "Supprimer le compte",
       "deleteLead": "Supprimez votre compte et anonymisez les données personnelles (nom, email, KYC, banque). L’historique des parties et paiements peut être conservé sans vous identifier à des fins de conservation légale. Cela ne peut pas être annulé.",
-      "deletePasswordLabel": "Mot de passe",
-      "deletePasswordPlaceholder": "Votre mot de passe",
+      "deletePasswordLabel": "Confirmez votre mot de passe pour supprimer le compte",
+      "deletePasswordPlaceholder": "Saisissez votre mot de passe actuel",
       "deleteButton": "Supprimer mon compte",
       "deleteNeedPassword": "Entrez votre mot de passe pour supprimer le compte",
       "deleteConfirmTitle": "Supprimer le compte ?",
@@ -703,7 +703,10 @@
     "security": "Sécurité",
     "notifications": "Notifications",
     "faq": "FAQ",
-    "terms": "Conditions générales"
+    "terms": "Conditions générales",
+    "groupAccount": "Compte",
+    "groupPrivacy": "Confidentialité et sécurité",
+    "groupSupport": "Aide et mentions légales"
   },
   "quizLanguage": {
     "label": "Langue du contenu du quiz",

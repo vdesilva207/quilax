@@ -50,7 +50,6 @@ export function WalletShell({
 
   return (
     <View style={styles.screen}>
-      <BrandGradientBar />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[
@@ -130,7 +129,7 @@ export function PrimaryButton({
           colors={[...APP_GRADIENT]}
           locations={[...APP_GRADIENT_LOCATIONS]}
           start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
+          end={{ x: 1, y: 0 }}
           style={styles.primaryBtn}
         >
           <Text style={styles.primaryBtnText}>{label}</Text>
@@ -184,15 +183,19 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     alignItems: 'center',
-    paddingVertical: Spacing.lg,
-    paddingHorizontal: Spacing.md,
+    paddingTop: 0,
+    paddingBottom: Spacing.lg,
+    paddingHorizontal: 0,
   },
   scrollDesktop: {
     justifyContent: 'center',
     minHeight: '100%' as unknown as number,
+    paddingTop: Spacing.lg,
+    paddingHorizontal: Spacing.md,
   },
   column: {
-    gap: Spacing.md,
+    gap: 0,
+    width: '100%',
   },
   phoneFrame: {
     borderRadius: 28,
@@ -207,10 +210,15 @@ const styles = StyleSheet.create({
   },
   hero: {
     paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.xxl,
+    // Bleed under the status bar / notch — no cream gap above the gradient.
+    paddingTop:
+      Platform.OS === 'web'
+        ? (('max(env(safe-area-inset-top), 28px)' as unknown) as number)
+        : Spacing.xxl,
     paddingBottom: Spacing.xl,
     minHeight: 168,
     gap: Spacing.sm,
+    width: '100%',
   },
   heroStripe: {
     height: 4,

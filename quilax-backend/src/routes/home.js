@@ -206,8 +206,8 @@ router.get("/", auth, async (req, res) => {
           "QUESTION_RANKING",
         ].includes(activeRun.phase);
 
-      // Show enrolled PUBLISHED quizzes even without schedule (local playtest).
-      if (!futureSchedule && !isActivePhase && quiz.status !== "PUBLISHED") {
+      // Only true upcoming / live matches — never finished or past enrollments.
+      if (!futureSchedule && !isActivePhase) {
         continue;
       }
 
@@ -223,8 +223,25 @@ router.get("/", auth, async (req, res) => {
       });
     }
 
-    const mappedNewest = newestQuizzes.map(mapHomeQuiz);
-    const mappedHottest = hottestQuizzes.map(mapHomeQuiz);
+    // Quizzes the user already finished — exclude from "next" / trays recommendations.
+    const finishedParts = await prisma.quizParticipant.findMany({
+      where: {
+        userId,
+        quizRun: { phase: "FINISHED" },
+      },
+      select: { quizRun: { select: { quizId: true } } },
+      take: 200,
+    });
+    const finishedQuizIds = new Set(
+      finishedParts.map((p) => p.quizRun?.quizId).filter(Boolean),
+    );
+
+    const mappedNewest = newestQuizzes
+      .map(mapHomeQuiz)
+      .filter((q) => !finishedQuizIds.has(q.id));
+    const mappedHottest = hottestQuizzes
+      .map(mapHomeQuiz)
+      .filter((q) => !finishedQuizIds.has(q.id));
 
     const [playStreak, featuredCreatorRowsRaw] = await Promise.all([
       computePlayStreak(userId),

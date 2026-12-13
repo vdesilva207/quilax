@@ -48,14 +48,14 @@ export function parentHrefFromSegments(segments: string[]): string | null {
 
 export function goToParent(router: Router, segments: string[], backHref?: string) {
   const target = backHref || parentHrefFromSegments(segments);
-  if (target) {
-    // navigate (no back): mantiene el tab correcto y abre el hub
-    router.navigate(target as any);
-    return;
-  }
-  if (router.canGoBack()) {
+  // Prefer stack pop so the screen slides back (not a forward push to the hub).
+  if (typeof router.canGoBack === 'function' && router.canGoBack()) {
     router.back();
     return;
   }
-  router.navigate('/(app)' as any);
+  if (target) {
+    router.replace(target as any);
+    return;
+  }
+  router.replace('/(app)' as any);
 }

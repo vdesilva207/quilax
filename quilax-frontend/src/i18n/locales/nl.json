@@ -421,7 +421,7 @@
   },
   "settings": {
     "title": "Instellingen",
-    "subtitle": "Account, privacy en hulp",
+    "subtitle": "Account, beveiliging en voorkeuren",
     "options": "Opties",
     "personalInfo": "Persoonlijke informatie",
     "bankAccount": "Bankrekening",
@@ -459,8 +459,8 @@
       "saveError": "Kan niet opslaan",
       "deleteSection": "Account verwijderen",
       "deleteLead": "Verwijder uw account en anonimiseer persoonlijke gegevens (naam, e-mailadres, KYC, bank). Voor wettelijke bewaring kan de match-/betalingsgeschiedenis worden bewaard zonder dat u wordt geïdentificeerd. Dit kan niet ongedaan worden gemaakt.",
-      "deletePasswordLabel": "Wachtwoord",
-      "deletePasswordPlaceholder": "Uw wachtwoord",
+      "deletePasswordLabel": "Bevestig je wachtwoord om het account te verwijderen",
+      "deletePasswordPlaceholder": "Voer je huidige wachtwoord in",
       "deleteButton": "Verwijder mijn account",
       "deleteNeedPassword": "Voer uw wachtwoord in om het account te verwijderen",
       "deleteConfirmTitle": "Account verwijderen?",
@@ -703,7 +703,10 @@
     "security": "Beveiliging",
     "notifications": "Meldingen",
     "faq": "FAQ",
-    "terms": "Algemene voorwaarden"
+    "terms": "Algemene voorwaarden",
+    "groupAccount": "Account",
+    "groupPrivacy": "Privacy en beveiliging",
+    "groupSupport": "Hulp en juridisch"
   },
   "quizLanguage": {
     "label": "Taal van de quizinhoud",

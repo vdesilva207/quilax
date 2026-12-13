@@ -421,7 +421,7 @@
   },
   "settings": {
     "title": "Definições",
-    "subtitle": "Conta, privacidade e ajuda",
+    "subtitle": "Conta, segurança e preferências",
     "options": "Opções",
     "personalInfo": "Informações pessoais",
     "bankAccount": "Conta bancária",
@@ -459,8 +459,8 @@
       "saveError": "Não foi possível salvar",
       "deleteSection": "Excluir conta",
       "deleteLead": "Exclua a sua conta e torne anónimos os dados pessoais (nome, email, KYC, banco). O histórico de partidas e pagamentos pode ser conservado sem o identificar, para fins de conservação legal. Isto não pode ser anulado.",
-      "deletePasswordLabel": "Senha",
-      "deletePasswordPlaceholder": "Sua senha",
+      "deletePasswordLabel": "Confirme a palavra-passe para eliminar a conta",
+      "deletePasswordPlaceholder": "Introduza a palavra-passe atual",
       "deleteButton": "Excluir minha conta",
       "deleteNeedPassword": "Digite sua senha para excluir a conta",
       "deleteConfirmTitle": "Excluir conta?",
@@ -703,7 +703,10 @@
     "security": "Segurança",
     "notifications": "Notificações",
     "faq": "FAQ",
-    "terms": "Termos e condições"
+    "terms": "Termos e condições",
+    "groupAccount": "Conta",
+    "groupPrivacy": "Privacidade e segurança",
+    "groupSupport": "Ajuda e legal"
   },
   "quizLanguage": {
     "label": "Idioma do conteúdo do questionário",

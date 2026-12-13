@@ -15,7 +15,7 @@ import { Colors, Spacing, MaxContentWidth, sora } from '@/constants/theme';
 import {
   SCREEN_BACKGROUND,
   SECTION_ACCENTS,
-  brandGradientProps,
+  brandHeroGradientProps,
   APP_GRADIENT,
 } from '@/constants/gradients';
 import CustomIcon from '@/components/CustomIcon';
@@ -104,7 +104,7 @@ export function AppHeader({
     <HeroEnter>
       <StatusBar style="light" />
       <LinearGradient
-        {...brandGradientProps}
+        {...brandHeroGradientProps}
         style={[styles.header, { paddingTop: chrome.headerPaddingTop }]}
       >
         <View style={styles.headerRow}>

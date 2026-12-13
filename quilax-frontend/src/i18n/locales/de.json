@@ -421,7 +421,7 @@
   },
   "settings": {
     "title": "Einstellungen",
-    "subtitle": "Konto, Datenschutz und Hilfe",
+    "subtitle": "Konto, Sicherheit und Einstellungen",
     "options": "Optionen",
     "personalInfo": "Persönliche Informationen",
     "bankAccount": "Bankkonto",
@@ -459,8 +459,8 @@
       "saveError": "Konnte nicht gespeichert werden",
       "deleteSection": "Konto löschen",
       "deleteLead": "Löschen Sie Ihr Konto und anonymisieren Sie persönliche Daten (Name, E-Mail, KYC, Bank). Der Spiel-/Zahlungsverlauf kann aus rechtlichen Gründen gespeichert werden, ohne dass Sie identifiziert werden. Dies kann nicht rückgängig gemacht werden.",
-      "deletePasswordLabel": "Passwort",
-      "deletePasswordPlaceholder": "Ihr Passwort",
+      "deletePasswordLabel": "Passwort bestätigen, um das Konto zu löschen",
+      "deletePasswordPlaceholder": "Aktuelles Passwort eingeben",
       "deleteButton": "Mein Konto löschen",
       "deleteNeedPassword": "Geben Sie Ihr Passwort ein, um das Konto zu löschen",
       "deleteConfirmTitle": "Konto löschen?",
@@ -703,7 +703,10 @@
     "security": "Sicherheit",
     "notifications": "Benachrichtigungen",
     "faq": "FAQ",
-    "terms": "Allgemeine Geschäftsbedingungen"
+    "terms": "Allgemeine Geschäftsbedingungen",
+    "groupAccount": "Konto",
+    "groupPrivacy": "Datenschutz & Sicherheit",
+    "groupSupport": "Hilfe & Rechtliches"
   },
   "quizLanguage": {
     "label": "Sprache des Quiz-Inhalts",

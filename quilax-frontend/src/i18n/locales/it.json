@@ -421,7 +421,7 @@
   },
   "settings": {
     "title": "Impostazioni",
-    "subtitle": "Account, privacy e aiuto",
+    "subtitle": "Account, sicurezza e preferenze",
     "options": "Opzioni",
     "personalInfo": "Informazioni personali",
     "bankAccount": "Conto bancario",
@@ -459,8 +459,8 @@
       "saveError": "Impossibile salvare",
       "deleteSection": "Elimina account",
       "deleteLead": "Elimina il tuo account e rendi anonimi i dati personali (nome, email, KYC, banca). La cronologia delle corrispondenze/pagamenti potrebbe essere conservata senza identificarti per motivi di conservazione legale. Questa operazione non può essere annullata.",
-      "deletePasswordLabel": "Password",
-      "deletePasswordPlaceholder": "La tua password",
+      "deletePasswordLabel": "Conferma la password per eliminare l’account",
+      "deletePasswordPlaceholder": "Inserisci la password attuale",
       "deleteButton": "Elimina il mio account",
       "deleteNeedPassword": "Inserisci la tua password per eliminare l'account",
       "deleteConfirmTitle": "Eliminare l'account?",
@@ -703,7 +703,10 @@
     "security": "Sicurezza",
     "notifications": "Notifiche",
     "faq": "FAQ",
-    "terms": "Termini e Condizioni"
+    "terms": "Termini e Condizioni",
+    "groupAccount": "Account",
+    "groupPrivacy": "Privacy e sicurezza",
+    "groupSupport": "Aiuto e legale"
   },
   "quizLanguage": {
     "label": "Lingua del contenuto del quiz",

@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  Image,
   ActivityIndicator,
   Alert,
   TextInput,
+  Pressable,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -16,33 +16,43 @@ import { apiFetch, getToken } from '@/lib/api';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 
 /**
- * Setup / re-scan Google Authenticator for money operations.
+ * Setup Google Authenticator for money ops — manual key only (same-device friendly).
  */
 export default function TwoFactorSetupScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const [loading, setLoading] = useState(true);
   const [secret, setSecret] = useState<string | null>(null);
-  const [otpauthUrl, setOtpauthUrl] = useState<string | null>(null);
   const [alreadyOn, setAlreadyOn] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [regenBusy, setRegenBusy] = useState(false);
   const [resetCode, setResetCode] = useState('');
-  const [step, setStep] = useState<'qr' | 'confirm'>('qr');
+  const [step, setStep] = useState<'key' | 'confirm'>('key');
+  const [copied, setCopied] = useState(false);
   const setupStarted = useRef(false);
 
   const applySetupPayload = (data: any) => {
-    setSecret(data.secret);
-    setOtpauthUrl(data.otpauthUrl || data.qrCode || null);
+    const nextSecret =
+      data?.secret ||
+      data?.data?.secret ||
+      data?.base32 ||
+      data?.data?.base32 ||
+      null;
+    setSecret(nextSecret ? String(nextSecret) : null);
     setAlreadyOn(false);
-    setStep('qr');
+    setStep('key');
   };
 
-  const startSetup = async () => {
+  const startSetup = useCallback(async () => {
     const data = await apiFetch('/profile/security/2fa/setup', { method: 'POST' });
     applySetupPayload(data);
-  };
+    const next =
+      data?.secret || data?.data?.secret || data?.base32 || data?.data?.base32;
+    if (!next) {
+      throw new Error(t('errors.twoFactorSetupFailed'));
+    }
+  }, [t]);
 
   useEffect(() => {
     if (setupStarted.current) return;
@@ -72,7 +82,7 @@ export default function TwoFactorSetupScreen() {
         setLoading(false);
       }
     })();
-  }, [router, t]);
+  }, [router, startSetup, t]);
 
   const confirm = async (code: string) => {
     setConfirming(true);
@@ -91,7 +101,7 @@ export default function TwoFactorSetupScreen() {
     }
   };
 
-  const regenerateQr = async () => {
+  const regenerateKey = async () => {
     setRegenBusy(true);
     try {
       await startSetup();
@@ -99,6 +109,19 @@ export default function TwoFactorSetupScreen() {
       Alert.alert(t('security.title'), err?.message || t('errors.twoFactorSetupFailed'));
     } finally {
       setRegenBusy(false);
+    }
+  };
+
+  const copySecret = async () => {
+    if (!secret) return;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(secret);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      }
+    } catch {
+      /* Text remains selectable for long-press copy */
     }
   };
 
@@ -165,35 +188,50 @@ export default function TwoFactorSetupScreen() {
     );
   }
 
-  const qrUri = otpauthUrl
-    ? `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(otpauthUrl)}`
-    : null;
-
   return (
     <WalletShell
       showBack
       title={t('security.googleAuth')}
       subtitle={t('security.googleAuthSubtitle')}
     >
-      {step === 'qr' ? (
+      {step === 'key' ? (
         <View style={styles.block}>
           <Text style={styles.copy}>{t('security.setupSteps')}</Text>
-          {qrUri ? (
-            <Image source={{ uri: qrUri }} style={styles.qr} accessibilityLabel={t('security.qrLabel')} />
-          ) : null}
           {secret ? (
             <View style={styles.secretBox}>
               <Text style={styles.secretLabel}>{t('security.manualKey')}</Text>
               <Text style={styles.secret} selectable>
                 {secret}
               </Text>
+              <Pressable
+                onPress={copySecret}
+                style={({ pressed }) => [styles.copyBtn, pressed && { opacity: 0.85 }]}
+                accessibilityRole="button"
+              >
+                <Text style={styles.copyBtnText}>
+                  {copied ? t('security.copiedKey') : t('security.copyKey')}
+                </Text>
+              </Pressable>
             </View>
-          ) : null}
-          <PrimaryButton label={t('security.scannedContinue')} onPress={() => setStep('confirm')} />
+          ) : (
+            <View style={styles.secretBox}>
+              <Text style={styles.copy}>{t('security.keyMissing')}</Text>
+              <PrimaryButton
+                label={regenBusy ? t('common.loading') : t('security.regenerateKey')}
+                onPress={regenerateKey}
+                disabled={regenBusy}
+              />
+            </View>
+          )}
+          <PrimaryButton
+            label={t('security.scannedContinue')}
+            onPress={() => setStep('confirm')}
+            disabled={!secret}
+          />
           <SecondaryButton
-            label={regenBusy ? t('common.loading') : t('security.regenerateQr')}
-            onPress={regenerateQr}
-            disabled={regenBusy}
+            label={regenBusy ? t('common.loading') : t('security.regenerateKey')}
+            onPress={regenerateKey}
+            disabled={regenBusy || !secret}
           />
           <SecondaryButton label={t('common.cancel')} onPress={() => router.back()} />
         </View>
@@ -203,7 +241,7 @@ export default function TwoFactorSetupScreen() {
           hint={t('security.confirmCodeHint')}
           submitting={confirming}
           onConfirm={confirm}
-          onCancel={() => setStep('qr')}
+          onCancel={() => setStep('key')}
           confirmLabel={t('security.activate2fa')}
         />
       )}
@@ -239,18 +277,11 @@ const styles = StyleSheet.create({
     color: Colors.text,
     textAlign: 'center',
   },
-  qr: {
-    width: 220,
-    height: 220,
-    alignSelf: 'center',
-    borderRadius: 12,
-    backgroundColor: Colors.surface,
-  },
   secretBox: {
     padding: Spacing.md,
     backgroundColor: Colors.surfaceMuted,
-    borderRadius: 10,
-    gap: 6,
+    borderRadius: 12,
+    gap: 10,
   },
   secretLabel: {
     fontFamily: Fonts.body,
@@ -262,9 +293,23 @@ const styles = StyleSheet.create({
   },
   secret: {
     fontFamily: Fonts.display,
-    fontSize: 15,
-    fontWeight: '600',
+    fontSize: 18,
+    fontWeight: '700',
     color: Colors.text,
-    letterSpacing: 1,
+    letterSpacing: 1.2,
+    lineHeight: 28,
+  },
+  copyBtn: {
+    alignSelf: 'flex-start',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    backgroundColor: 'rgba(59,130,246,0.12)',
+  },
+  copyBtnText: {
+    fontFamily: Fonts.body,
+    fontSize: 13,
+    fontWeight: '800',
+    color: Colors.primary,
   },
 });

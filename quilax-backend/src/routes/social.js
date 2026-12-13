@@ -299,23 +299,31 @@ router.get("/blocked", auth, async (req, res) => {
   try {
     const blockerId = req.user.id;
 
-    const blockedUsers = await prisma.userBlock.findMany({
+    // UserBlock has no Prisma relations — resolve users in a second query.
+    const blocks = await prisma.userBlock.findMany({
       where: { blockerId },
-      include: {
-        blocked: {
-          select: {
-            id: true,
-            username: true,
-            fullName: true,
-            profilePhoto: true
-          }
-        }
-      }
+      select: { blockedId: true },
+      orderBy: { id: "desc" },
     });
+    const blockedIds = [...new Set(blocks.map((b) => b.blockedId).filter(Boolean))];
+    const users =
+      blockedIds.length === 0
+        ? []
+        : await prisma.user.findMany({
+            where: { id: { in: blockedIds } },
+            select: {
+              id: true,
+              username: true,
+              fullName: true,
+              profilePhoto: true,
+            },
+          });
+    const byId = new Map(users.map((u) => [u.id, u]));
+    const blockedUsers = blockedIds.map((id) => byId.get(id)).filter(Boolean);
 
     res.json({
       success: true,
-      blockedUsers: blockedUsers.map(b => b.blocked)
+      blockedUsers,
     });
   } catch (error) {
     console.error("Error getting blocked users:", error);

@@ -42,13 +42,16 @@ export function MobileModalFrame({
           { width: phoneWidth, maxWidth: Platform.OS === 'web' ? MaxContentWidth : undefined, justifyContent: justify },
           style,
         ]}
+        pointerEvents="box-none"
       >
         <Pressable
           style={styles.hitBackdrop}
           onPress={onBackdropPress}
           accessibilityRole="button"
         />
-        {children}
+        <View style={styles.contentLayer} pointerEvents="box-none">
+          {children}
+        </View>
       </View>
     </View>
   );
@@ -69,6 +72,13 @@ const styles = StyleSheet.create({
   },
   hitBackdrop: {
     ...StyleSheet.absoluteFillObject,
+    zIndex: 0,
+  },
+  contentLayer: {
+    position: 'relative',
+    zIndex: 1,
+    width: '100%',
+    alignItems: 'center',
   },
 });
 

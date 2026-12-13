@@ -6,13 +6,15 @@ import { Colors } from '@/constants/theme';
  */
 export const APP_GRADIENT = [
   Colors.light.gradientStart, // blue
+  '#6366F1', // indigo bridge
   Colors.light.gradientMiddle, // purple
+  Colors.light.pink, // soft pink bridge
   Colors.light.gradientEnd, // red
   '#DC2626', // deeper red
 ] as const;
 
-/** Color stops: push red into the right ~45% of the bar */
-export const APP_GRADIENT_LOCATIONS = [0, 0.28, 0.55, 1] as const;
+/** Softer L→R blend — more stops so blue→red is not abrupt */
+export const APP_GRADIENT_LOCATIONS = [0, 0.18, 0.38, 0.58, 0.78, 1] as const;
 
 export const APP_GRADIENT_SOFT = ['#EFF6FF', '#F5F3FF', '#FEE2E2', '#FEF2F2'] as const;
 
@@ -44,8 +46,15 @@ export const GRADIENT_HORIZONTAL = {
   end: { x: 1, y: 0 },
 } as const;
 
-/** Spread props onto LinearGradient for consistent brand look */
+/** Buttons, chips, signals — left → right with a smooth multi-stop blend. */
 export const brandGradientProps = {
+  colors: [...APP_GRADIENT] as string[],
+  locations: [...APP_GRADIENT_LOCATIONS] as number[],
+  ...GRADIENT_HORIZONTAL,
+};
+
+/** Screen-top / hero headers keep diagonal atmosphere. */
+export const brandHeroGradientProps = {
   colors: [...APP_GRADIENT] as string[],
   locations: [...APP_GRADIENT_LOCATIONS] as number[],
   ...GRADIENT_DIAGONAL,
@@ -55,8 +64,10 @@ type GradientStop = { pos: number; color: string };
 
 const BRAND_STOPS: GradientStop[] = [
   { pos: 0, color: Colors.light.gradientStart },
-  { pos: 0.28, color: Colors.light.gradientMiddle },
-  { pos: 0.55, color: Colors.light.gradientEnd },
+  { pos: 0.18, color: '#6366F1' },
+  { pos: 0.38, color: Colors.light.gradientMiddle },
+  { pos: 0.58, color: Colors.light.pink },
+  { pos: 0.78, color: Colors.light.gradientEnd },
   { pos: 1, color: '#DC2626' },
 ];
 

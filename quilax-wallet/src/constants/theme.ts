@@ -19,8 +19,15 @@ export const Colors = {
   white: '#FFFFFF',
 } as const;
 
-export const APP_GRADIENT = ['#3B82F6', '#8B5CF6', '#EF4444', '#DC2626'] as const;
-export const APP_GRADIENT_LOCATIONS = [0, 0.28, 0.55, 1] as const;
+export const APP_GRADIENT = [
+  '#3B82F6',
+  '#6366F1',
+  '#8B5CF6',
+  '#EC4899',
+  '#EF4444',
+  '#DC2626',
+] as const;
+export const APP_GRADIENT_LOCATIONS = [0, 0.18, 0.38, 0.58, 0.78, 1] as const;
 
 export const Spacing = {
   xs: 4,

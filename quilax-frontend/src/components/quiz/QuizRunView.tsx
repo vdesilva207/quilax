@@ -11,11 +11,18 @@ import {
   Platform,
   AppState,
   BackHandler,
+  Alert,
 } from 'react-native';
 import Animated, {
   FadeIn,
   FadeInDown,
   FadeInUp,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+  Easing,
 } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
@@ -37,6 +44,28 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { useQuizPlayUi } from '@/context/QuizPlayUiContext';
 import { hapticAnswerResult, hapticFinish, hapticSelect } from '@/lib/playHaptics';
+
+function FinishBurstMark() {
+  const scale = useSharedValue(0.72);
+  useEffect(() => {
+    scale.value = withRepeat(
+      withSequence(
+        withTiming(1.18, { duration: 700, easing: Easing.out(Easing.cubic) }),
+        withTiming(0.86, { duration: 700, easing: Easing.inOut(Easing.quad) }),
+      ),
+      -1,
+      false,
+    );
+  }, [scale]);
+  const animStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+  return (
+    <Animated.View style={[styles.finishBurstWrap, animStyle]}>
+      <LinearGradient {...brandGradientProps} style={styles.finishBurst} />
+    </Animated.View>
+  );
+}
 
 /** Soft Quilax accents (not solid “trivia tile” colors) */
 const OPTION_ACCENTS = [
@@ -468,12 +497,12 @@ export default function QuizRunView({ runId }: QuizRunViewProps) {
     let cancelled = false;
     setFinishCeremony(true);
     void hapticFinish();
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       if (!cancelled) setFinishCeremony(false);
-    }, 2200);
+    }, 3200);
     return () => {
       cancelled = true;
-      clearTimeout(t);
+      clearTimeout(timer);
     };
   }, [phase]);
 
@@ -604,7 +633,19 @@ export default function QuizRunView({ runId }: QuizRunViewProps) {
     router.replace('/(app)');
   }, [dismissKey, router, setHideTabBar]);
 
-  const confirmExitPrizes = () => setShowExitConfirm(true);
+  const confirmExitPrizes = useCallback(() => {
+    // Alert is reliable on native; custom Modal was swallowing presses.
+    Alert.alert(t('quizPlay.exitConfirmTitle'), t('quizPlay.exitConfirmBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('quizPlay.exitConfirmOk'),
+        style: 'destructive',
+        onPress: () => {
+          void leavePrizes();
+        },
+      },
+    ]);
+  }, [leavePrizes, t]);
 
   const finalRanking = useMemo(() => {
     const list = results?.ranking;
@@ -1056,7 +1097,7 @@ export default function QuizRunView({ runId }: QuizRunViewProps) {
 
           {phase === 'FINISHED' && finishCeremony ? (
             <Animated.View entering={FadeIn.duration(220)} style={styles.centerBlock}>
-              <LinearGradient {...brandGradientProps} style={styles.finishBurst} />
+              <FinishBurstMark />
               <Text style={styles.finishBurstTitle}>{t('quizPlay.finishedTitle')}</Text>
               <Text style={styles.heroSub}>{t('quizPlay.quizEnded')}</Text>
             </Animated.View>
@@ -1572,6 +1613,7 @@ const styles = StyleSheet.create({
     padding: Spacing.four,
   },
   congratsCard: {
+    position: 'relative',
     width: '100%',
     maxWidth: MaxContentWidth - 32,
     alignSelf: 'center',
@@ -1584,6 +1626,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     gap: Spacing.two,
     zIndex: 2,
+    elevation: 8,
   },
   congratsGlow: {
     position: 'absolute',
@@ -1630,11 +1673,17 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     fontSize: 16,
   },
-  finishBurst: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
+  finishBurstWrap: {
+    width: 128,
+    height: 128,
     marginBottom: Spacing.three,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  finishBurst: {
+    width: 128,
+    height: 128,
+    borderRadius: 64,
   },
   finishBurstTitle: {
     ...titleTypeface,
@@ -1785,6 +1834,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   exitConfirmCard: {
+    position: 'relative',
     width: '100%',
     maxWidth: MaxContentWidth - 32,
     alignSelf: 'center',
@@ -1796,6 +1846,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     gap: Spacing.two,
     zIndex: 2,
+    elevation: 8,
   },
   exitConfirmKicker: {
     marginTop: Spacing.two,

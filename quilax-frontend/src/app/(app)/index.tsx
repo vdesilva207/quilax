@@ -16,7 +16,11 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Colors, Spacing, sora, titleTypeface } from '@/constants/theme';
-import { APP_GRADIENT, GRADIENT_DIAGONAL, brandGradientProps } from '@/constants/gradients';
+import {
+  APP_GRADIENT,
+  GRADIENT_DIAGONAL,
+  brandHeroGradientProps,
+} from '@/constants/gradients';
 import { StatusBar } from 'expo-status-bar';
 import apiClient from '@/lib/api';
 import secureStorage from '@/lib/secureStorage';
@@ -113,7 +117,7 @@ function HomeHero({
 
   return (
     <LinearGradient
-      {...brandGradientProps}
+      {...brandHeroGradientProps}
       style={[styles.hero, { paddingTop: chrome.headerPaddingTop }]}
     >
       <StatusBar style="light" />
@@ -542,18 +546,6 @@ export default function HomeScreen() {
     >
       <HomeHero upcomingCount={upcomingCount} seasonEndsLabel={seasonEndsLabel} />
 
-      <EnrolledUpcomingList
-        items={myUpcoming}
-        now={now}
-        onOpen={(item) => {
-          if (item?.activeRunId) {
-            router.push(`/(app)/quiz/run/${item.activeRunId}`);
-            return;
-          }
-          router.push(`/(app)/quiz/${item.quizId || item}`);
-        }}
-      />
-
       {loadError ? (
         <AppSection title={t('common.error')} accentIndex={3}>
           <View style={styles.errorBox}>
@@ -590,7 +582,11 @@ export default function HomeScreen() {
             : t('home.yourStandingNew')}
         </Text>
         {playStreak > 0 ? (
-          <Text style={styles.streakText}>{t('home.streakLine', { n: playStreak })}</Text>
+          <Text style={styles.streakText}>
+            {playStreak === 1
+              ? t('home.streakLineOne')
+              : t('home.streakLine', { n: playStreak })}
+          </Text>
         ) : null}
       </View>
 
@@ -753,6 +749,20 @@ export default function HomeScreen() {
           </NestedScrollTray>
         )}
       </AppSection>
+
+      {myUpcoming.length > 0 ? (
+        <EnrolledUpcomingList
+          items={myUpcoming}
+          now={now}
+          onOpen={(item) => {
+            if (item?.activeRunId) {
+              router.push(`/(app)/quiz/run/${item.activeRunId}`);
+              return;
+            }
+            router.push(`/(app)/quiz/${item.quizId || item}`);
+          }}
+        />
+      ) : null}
     </AppScreen>
     </>
   );
