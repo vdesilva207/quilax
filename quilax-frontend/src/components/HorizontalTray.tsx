@@ -68,9 +68,7 @@ const styles = StyleSheet.create({
   panel: {
     marginHorizontal: Spacing.four,
     borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#E8E2DA',
-    backgroundColor: Colors.light.background,
+    backgroundColor: 'transparent',
     overflow: 'hidden',
   },
   viewport: {
@@ -104,10 +102,8 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
     color: Colors.light.textSecondary,
-    paddingVertical: 8,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: '#E8E2DA',
-    backgroundColor: '#FFFCFA',
+    paddingTop: 4,
+    paddingBottom: 2,
   },
 });
 

@@ -2,11 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { Text, StyleSheet, ActivityIndicator, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Colors, Spacing } from '@/constants/theme';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Colors, Spacing, titleTypeface, sora } from '@/constants/theme';
+import { brandHeroGradientProps } from '@/constants/gradients';
 import apiClient from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
-import { AppScreen, AppHeader, AppSection, AppCard } from '@/components/ui/AppScreen';
-import { GradientButton, InfoBar } from '@/components/ui/ScreenChrome';
+import { AppScreen, AppHeader, AppSection } from '@/components/ui/AppScreen';
+import { GradientButton } from '@/components/ui/ScreenChrome';
 
 /** Every N finished plays unlocks 1 create slot. */
 const PLAYS_PER_CREATE = 10;
@@ -39,7 +41,6 @@ export default function CreateGate({ children }: CreateGateProps) {
     let cancelled = false;
 
     (async () => {
-      // Fast path: known allowlisted session — no network needed.
       if (isBypassEmail(user?.email)) {
         if (!cancelled) {
           setUnlocked(true);
@@ -61,8 +62,6 @@ export default function CreateGate({ children }: CreateGateProps) {
           return;
         }
 
-        // Must match backend create-gate: FINISHED quizParticipant count
-        // (exposed as statistics.quizzesCompleted from /profile/me).
         const playedCount = Number(
           profile?.statistics?.quizzesCompleted ?? profile?.quizzesPlayed ?? 0,
         );
@@ -116,28 +115,30 @@ export default function CreateGate({ children }: CreateGateProps) {
     <AppScreen>
       <AppHeader title={t('createGate.title')} subtitle={t('createGate.subtitle')} />
       <AppSection title={t('createGate.progressSection')} accentIndex={2}>
-        <InfoBar>
-          <Text style={styles.info}>{t('createGate.info', { count: PLAYS_PER_CREATE })}</Text>
-        </InfoBar>
-        <AppCard>
-          <Text style={styles.statusHeadline}>
-            {t('createGate.statusHeadline', { played, slots })}
-          </Text>
-          <Text style={styles.count}>
-            {played} {t('createGate.playedLabel')} · {created} {t('createGate.createdLabel')}
-          </Text>
-          <Text style={styles.slots}>
-            {t('createGate.slots', { used: created, allowed: slots })}
+        <LinearGradient {...brandHeroGradientProps} style={styles.hero}>
+          <Text style={styles.heroKicker}>{t('createGate.playedLabel')}</Text>
+          <Text style={styles.heroNumber}>
+            {progressInCycle}
+            <Text style={styles.heroOf}>/{PLAYS_PER_CREATE}</Text>
           </Text>
           <View style={styles.barBg}>
             <View style={[styles.barFill, { width: `${pct}%` }]} />
           </View>
-          <Text style={styles.remaining}>
+          <Text style={styles.heroRemaining}>
             {remaining > 0 && remaining <= 3
               ? t('createGate.almostThere', { count: remaining })
               : t('createGate.remaining', { count: remaining })}
           </Text>
-        </AppCard>
+        </LinearGradient>
+
+        <Text style={styles.statusHeadline}>
+          {t('createGate.statusHeadline', { played, slots })}
+        </Text>
+        <Text style={styles.metaLine}>
+          {t('createGate.slots', { used: created, allowed: slots })}
+        </Text>
+        <Text style={styles.info}>{t('createGate.info', { count: PLAYS_PER_CREATE })}</Text>
+
         <GradientButton
           label={t('createGate.searchQuizzes')}
           onPress={() => router.push('/(app)/search')}
@@ -154,35 +155,68 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: Colors.light.background,
   },
-  info: { color: Colors.light.textSecondary, fontSize: 14, lineHeight: 20 },
-  statusHeadline: {
-    fontSize: 18,
+  hero: {
+    borderRadius: 20,
+    padding: 20,
+    marginBottom: Spacing.four,
+  },
+  heroKicker: {
+    ...sora(700),
+    fontSize: 12,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    color: 'rgba(255,255,255,0.78)',
+  },
+  heroNumber: {
+    ...titleTypeface,
+    fontSize: 56,
     fontWeight: '800',
-    color: Colors.light.text,
-    marginBottom: Spacing.two,
-    letterSpacing: -0.2,
+    color: '#FFFFFF',
+    letterSpacing: -1.2,
+    marginTop: 4,
   },
-  count: {
-    fontSize: 16,
+  heroOf: {
+    fontSize: 28,
     fontWeight: '700',
-    color: Colors.light.text,
-    marginBottom: Spacing.one,
-  },
-  slots: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: Colors.light.textSecondary,
-    marginBottom: Spacing.two,
+    color: 'rgba(255,255,255,0.7)',
   },
   barBg: {
-    height: 8,
-    backgroundColor: Colors.light.backgroundSelected,
-    borderRadius: 4,
+    marginTop: 14,
+    height: 6,
+    backgroundColor: 'rgba(255,255,255,0.28)',
+    borderRadius: 3,
     overflow: 'hidden',
   },
   barFill: {
     height: '100%',
-    backgroundColor: Colors.light.gradientStart,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 3,
   },
-  remaining: { marginTop: Spacing.two, color: Colors.light.textSecondary, fontWeight: '600' },
+  heroRemaining: {
+    marginTop: 12,
+    ...sora(700),
+    fontSize: 14,
+    color: 'rgba(255,255,255,0.92)',
+  },
+  statusHeadline: {
+    ...titleTypeface,
+    fontSize: 18,
+    fontWeight: '800',
+    color: Colors.light.text,
+    letterSpacing: -0.2,
+    marginBottom: 6,
+  },
+  metaLine: {
+    ...sora(600),
+    fontSize: 14,
+    color: Colors.light.textSecondary,
+    marginBottom: Spacing.two,
+  },
+  info: {
+    ...sora(500),
+    color: Colors.light.textSecondary,
+    fontSize: 14,
+    lineHeight: 20,
+    marginBottom: Spacing.four,
+  },
 });

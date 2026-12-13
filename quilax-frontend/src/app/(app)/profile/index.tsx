@@ -19,7 +19,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Colors, Spacing, sora, titleTypeface } from '@/constants/theme';
 import { brandGradientProps } from '@/constants/gradients';
 import { useAuth } from '@/context/AuthContext';
-import { AppScreen } from '@/components/ui/AppScreen';
+import { AppScreen, AppPlaceholder } from '@/components/ui/AppScreen';
 import { QuizCard } from '@/components/QuizCard';
 import CustomIcon from '@/components/CustomIcon';
 import apiClient from '@/lib/api';
@@ -493,7 +493,11 @@ export default function ProfileScreen() {
       {tab === 'posts' ? (
         <View style={styles.feed}>
           {posts.length === 0 ? (
-            <Text style={styles.empty}>{t('profile.noPostsYet')}</Text>
+            <AppPlaceholder
+              text={t('profile.noPostsYet')}
+              actionLabel={t('profile.writeFirstPost')}
+              onAction={() => setShowCompose(true)}
+            />
           ) : (
             posts
               .filter((p) => p.status !== 'REMOVED')
@@ -562,7 +566,11 @@ export default function ProfileScreen() {
             <>
               <Text style={styles.sectionTitle}>{t('profile.playedQuizzesSection')}</Text>
               {(history?.participated || []).length === 0 ? (
-                <Text style={styles.muted}>{t('common.noneYet')}</Text>
+                <AppPlaceholder
+                  text={t('profile.noPlayedYet')}
+                  actionLabel={t('home.ctaBrowse')}
+                  onAction={() => router.push('/(app)/search')}
+                />
               ) : (
                 history.participated.slice(0, 12).map((item: any, index: number) => (
                   <QuizCard

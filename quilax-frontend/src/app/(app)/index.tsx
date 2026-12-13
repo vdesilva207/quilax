@@ -188,18 +188,24 @@ function NextQuizCard({ quiz, onPress }: { quiz: any | null; onPress: () => void
   const { t } = useTranslation();
   if (!quiz) {
     return (
-      <View style={styles.nextCardEmpty}>
-        <Text style={styles.nextEyebrow}>{t('home.nextQuiz')}</Text>
-        <Text style={styles.nextEmptyBody}>{t('home.noNextQuiz')}</Text>
-      </View>
+      <Pressable onPress={onPress} style={({ pressed }) => [styles.nextCardEmpty, pressed && { opacity: 0.9 }]}>
+        <Text style={styles.nextEmptyTitle}>{t('home.noNextQuiz')}</Text>
+        <Text style={styles.nextEmptyCta}>{t('home.ctaBrowse')}</Text>
+      </Pressable>
     );
   }
 
   const when = quizMetaStart(quiz);
+  const metaBits = [
+    when ? t('home.nextQuizWhen', { when }) : null,
+    quiz.estimatedPrize != null
+      ? t('home.nextQuizPrize', { n: Math.round(quiz.estimatedPrize) })
+      : null,
+  ].filter(Boolean);
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => pressed && styles.seasonPressed}>
+    <Pressable onPress={onPress} style={({ pressed }) => pressed && { opacity: 0.96, transform: [{ scale: 0.985 }] }}>
       <LinearGradient
-        colors={[APP_GRADIENT[0], APP_GRADIENT[1], APP_GRADIENT[2]]}
+        colors={[APP_GRADIENT[0], APP_GRADIENT[2], APP_GRADIENT[4] || APP_GRADIENT[3]]}
         start={GRADIENT_DIAGONAL.start}
         end={GRADIENT_DIAGONAL.end}
         style={styles.nextCard}
@@ -208,15 +214,12 @@ function NextQuizCard({ quiz, onPress }: { quiz: any | null; onPress: () => void
         <Text style={styles.nextTitle} numberOfLines={2}>
           {quiz.title}
         </Text>
-        {when ? <Text style={styles.nextMeta}>{t('home.nextQuizWhen', { when })}</Text> : null}
-        {quiz.estimatedPrize != null ? (
-          <Text style={styles.nextMeta}>
-            {t('home.nextQuizPrize', { n: Math.round(quiz.estimatedPrize) })}
+        {metaBits.length ? (
+          <Text style={styles.nextMeta} numberOfLines={1}>
+            {metaBits.join(' · ')}
           </Text>
         ) : null}
-        <View style={styles.nextCtaChip}>
-          <Text style={styles.nextCtaText}>{t('home.nextQuizOpen')}</Text>
-        </View>
+        <Text style={styles.nextCtaLink}>{t('home.nextQuizOpen')} →</Text>
       </LinearGradient>
     </Pressable>
   );
@@ -575,20 +578,32 @@ export default function HomeScreen() {
         />
       </View>
 
-      <View style={styles.standingWrap}>
-        <Text style={styles.standingText}>
-          {mySeason
-            ? t('home.yourStanding', { rank: mySeason.rank, points: mySeason.points })
-            : t('home.yourStandingNew')}
-        </Text>
-        {playStreak > 0 ? (
-          <Text style={styles.streakText}>
-            {playStreak === 1
-              ? t('home.streakLineOne')
-              : t('home.streakLine', { n: playStreak })}
-          </Text>
-        ) : null}
-      </View>
+      <Pressable
+        onPress={() => router.push('/(app)/season')}
+        style={({ pressed }) => [styles.standingWrap, pressed && { opacity: 0.88 }]}
+      >
+        {mySeason ? (
+          <View style={styles.standingRow}>
+            <Text style={styles.standingRank}>#{mySeason.rank}</Text>
+            <View style={styles.standingMeta}>
+              <Text style={styles.standingPoints}>
+                {t('home.standingPoints', { points: mySeason.points })}
+              </Text>
+              {playStreak > 0 ? (
+                <Text style={styles.streakText}>
+                  {playStreak === 1
+                    ? t('home.streakLineOne')
+                    : t('home.streakLine', { n: playStreak })}
+                </Text>
+              ) : (
+                <Text style={styles.streakText}>{t('home.openSeason')}</Text>
+              )}
+            </View>
+          </View>
+        ) : (
+          <Text style={styles.standingText}>{t('home.yourStandingNew')}</Text>
+        )}
+      </Pressable>
 
       {hotCategories.length > 0 ? (
         <View style={styles.catsBlock}>
@@ -835,10 +850,8 @@ const styles = StyleSheet.create({
   },
   nextCardEmpty: {
     borderRadius: 20,
-    padding: 18,
-    backgroundColor: Colors.light.backgroundElement,
-    borderWidth: 1,
-    borderColor: Colors.light.backgroundSelected,
+    paddingVertical: 20,
+    paddingHorizontal: 4,
   },
   nextEyebrow: {
     fontSize: 12,
@@ -889,24 +902,59 @@ const styles = StyleSheet.create({
   standingWrap: {
     marginHorizontal: Spacing.four,
     marginTop: Spacing.three,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 14,
-    backgroundColor: Colors.light.backgroundElement,
-    borderWidth: 1,
-    borderColor: Colors.light.backgroundSelected,
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+  },
+  standingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  standingRank: {
+    ...titleTypeface,
+    fontSize: 32,
+    fontWeight: '800',
+    color: Colors.light.text,
+    letterSpacing: -0.8,
+    minWidth: 56,
+  },
+  standingMeta: { flex: 1 },
+  standingPoints: {
+    ...titleTypeface,
+    fontSize: 14,
+    fontWeight: '700',
+    color: Colors.light.text,
   },
   standingText: {
     ...titleTypeface,
     fontSize: 15,
-    fontWeight: '800',
-    color: Colors.light.text,
+    fontWeight: '700',
+    color: Colors.light.textSecondary,
   },
   streakText: {
-    marginTop: 4,
-    fontSize: 13,
+    marginTop: 3,
+    fontSize: 12,
     fontWeight: '600',
     color: Colors.light.textSecondary,
+  },
+  nextEmptyTitle: {
+    ...titleTypeface,
+    fontSize: 18,
+    fontWeight: '800',
+    color: Colors.light.text,
+    letterSpacing: -0.2,
+  },
+  nextEmptyCta: {
+    marginTop: 10,
+    fontSize: 14,
+    fontWeight: '800',
+    color: Colors.light.primary,
+  },
+  nextCtaLink: {
+    marginTop: 14,
+    color: '#FFFFFF',
+    fontWeight: '800',
+    fontSize: 14,
   },
   creatorsRow: {
     paddingHorizontal: Spacing.four,

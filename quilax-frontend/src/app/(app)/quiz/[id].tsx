@@ -381,35 +381,26 @@ export default function QuizDetailScreen() {
       <ScrollView contentContainerStyle={{ paddingBottom: Spacing.six }}>
         {isPlayedOut ? (
           <View style={styles.playedBanner}>
+            <Text style={styles.playedBannerKicker}>{t('quizDetail.playedBadge')}</Text>
             <Text style={styles.playedBannerText}>
               {joinBlockedMessage(t, quiz.joinBlockedReason, quiz.status)}
             </Text>
           </View>
         ) : null}
 
-        <View
-          style={isPlayedOut ? styles.playedDim : undefined}
-          pointerEvents={isPlayedOut ? 'none' : 'auto'}
-        >
         {quiz.coverImage ? (
           <Image
             source={{ uri: quiz.coverImage }}
             style={[styles.cover, isPlayedOut && styles.coverPlayed]}
             resizeMode="cover"
           />
-        ) : (
-          <View
-            style={[
-              styles.coverPlaceholder,
-              { backgroundColor: pastel.bg },
-              isPlayedOut && styles.coverPlayed,
-            ]}
-          >
+        ) : !isPlayedOut ? (
+          <View style={[styles.coverPlaceholder, { backgroundColor: pastel.bg }]}>
             <Text style={[styles.coverPlaceholderText, { color: pastel.text }]}>
               {t('quizDetail.noCoverPhoto')}
             </Text>
           </View>
-        )}
+        ) : null}
 
         <AppSection title={t('quizDetail.startSection')} accentIndex={0}>
           <View style={styles.metaRow}>
@@ -420,7 +411,7 @@ export default function QuizDetailScreen() {
             ) : null}
             <QuizLanguageBadge language={quiz.language} />
           </View>
-          <Text style={styles.langNote}>{t('quizLanguage.detailNote')}</Text>
+          {!isPlayedOut ? <Text style={styles.langNote}>{t('quizLanguage.detailNote')}</Text> : null}
 
           {startFmt ? (
             <View style={styles.startBox}>
@@ -428,35 +419,39 @@ export default function QuizDetailScreen() {
                 <Text style={styles.startLine} numberOfLines={2}>
                   {startFmt.compactLabel || `${startFmt.dateLabel} · ${startFmt.timeLabel}`}
                 </Text>
-                {startFmt.timeZoneAbbr ? (
+                {startFmt.timeZoneAbbr && !isPlayedOut ? (
                   <Text style={styles.tzHint}>
                     {t('quizDetail.localTimeNote', { tz: startFmt.timeZoneAbbr })}
                   </Text>
                 ) : null}
               </View>
-              {countdown ? (
+              {countdown && !isPlayedOut ? (
                 <Text style={styles.countdownInline} numberOfLines={1}>
                   {countdown.label}
                 </Text>
               ) : null}
             </View>
-          ) : (
+          ) : !isPlayedOut ? (
             <InfoBar>
               <Text style={styles.info}>{t('quizDetail.startDateTbd')}</Text>
             </InfoBar>
-          )}
+          ) : null}
 
-          <Text style={styles.entryLine}>{t('quizDetail.entryInfo')}</Text>
-          <View style={styles.questionsCountRow}>
-            <CustomIcon name="rules" size={18} color={Colors.light.text} />
-            <Text style={styles.questionsCountText}>
-              {t('quizDetail.questionsCount', {
-                n: quiz._count?.questions || quiz.questions?.length || 0,
-              })}
-            </Text>
-          </View>
+          {!isPlayedOut ? (
+            <>
+              <Text style={styles.entryLine}>{t('quizDetail.entryInfo')}</Text>
+              <View style={styles.questionsCountRow}>
+                <CustomIcon name="rules" size={18} color={Colors.light.text} />
+                <Text style={styles.questionsCountText}>
+                  {t('quizDetail.questionsCount', {
+                    n: quiz._count?.questions || quiz.questions?.length || 0,
+                  })}
+                </Text>
+              </View>
+            </>
+          ) : null}
 
-          {showEarlyJoin ? (
+          {!isPlayedOut && showEarlyJoin ? (
             <View style={styles.earlyJoinCard}>
               <Text style={styles.earlyJoinKicker}>{t('quizDetail.earlyJoinKicker')}</Text>
               <Text style={styles.earlyJoinTitle}>
@@ -505,7 +500,7 @@ export default function QuizDetailScreen() {
             </View>
           ) : null}
 
-          {quiz.canReenter && quiz.activeRun?.id ? (
+          {isPlayedOut ? null : quiz.canReenter && quiz.activeRun?.id ? (
             <GradientButton
               label={t('quizDetail.enterLiveButton')}
               onPress={() => router.replace(`/(app)/quiz/run/${quiz.activeRun.id}`)}
@@ -623,15 +618,16 @@ export default function QuizDetailScreen() {
           </AppCard>
         </AppSection>
 
-        <AppSection title={t('quizDetail.tipsSection')} accentIndex={3}>
-          <View style={styles.tipList}>
-            <Text style={styles.tipItem}>· {t('quizDetail.warnStayScreen')}</Text>
-            <Text style={styles.tipItem}>· {t('quizDetail.warnConnection')}</Text>
-            <Text style={styles.tipItem}>· {t('quizDetail.warnDisconnectPrize')}</Text>
-            <Text style={styles.tipItem}>· {t('quizDetail.warnDontLeave')}</Text>
-          </View>
-        </AppSection>
-        </View>
+        {!isPlayedOut ? (
+          <AppSection title={t('quizDetail.tipsSection')} accentIndex={3}>
+            <View style={styles.tipList}>
+              <Text style={styles.tipItem}>· {t('quizDetail.warnStayScreen')}</Text>
+              <Text style={styles.tipItem}>· {t('quizDetail.warnConnection')}</Text>
+              <Text style={styles.tipItem}>· {t('quizDetail.warnDisconnectPrize')}</Text>
+              <Text style={styles.tipItem}>· {t('quizDetail.warnDontLeave')}</Text>
+            </View>
+          </AppSection>
+        ) : null}
       </ScrollView>
 
       <QuizEnrollModal
@@ -693,22 +689,24 @@ const styles = StyleSheet.create({
   playedBanner: {
     marginHorizontal: Spacing.four,
     marginBottom: Spacing.three,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 12,
-    backgroundColor: 'rgba(28,25,23,0.08)',
-    borderWidth: 1,
-    borderColor: 'rgba(28,25,23,0.12)',
+    paddingVertical: 16,
+    paddingHorizontal: 4,
+  },
+  playedBannerKicker: {
+    ...titleTypeface,
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    color: Colors.light.textSecondary,
+    marginBottom: 6,
   },
   playedBannerText: {
     ...titleTypeface,
-    fontSize: 15,
+    fontSize: 22,
     fontWeight: '800',
-    color: Colors.light.textSecondary,
-    textAlign: 'center',
-  },
-  playedDim: {
-    opacity: 0.42,
+    color: Colors.light.text,
+    letterSpacing: -0.3,
   },
   cover: {
     width: '100%',
@@ -717,7 +715,8 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.three,
   },
   coverPlayed: {
-    tintColor: undefined,
+    height: 112,
+    opacity: 0.88,
   },
   coverPlaceholder: {
     width: '100%',

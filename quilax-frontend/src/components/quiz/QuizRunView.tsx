@@ -46,18 +46,19 @@ import { useQuizPlayUi } from '@/context/QuizPlayUiContext';
 import { hapticAnswerResult, hapticFinish, hapticSelect } from '@/lib/playHaptics';
 
 function FinishBurstMark() {
-  const scale = useSharedValue(0.72);
+  const scale = useSharedValue(0.55);
+  const opacity = useSharedValue(0);
   useEffect(() => {
-    scale.value = withRepeat(
-      withSequence(
-        withTiming(1.18, { duration: 700, easing: Easing.out(Easing.cubic) }),
-        withTiming(0.86, { duration: 700, easing: Easing.inOut(Easing.quad) }),
-      ),
-      -1,
-      false,
+    opacity.value = withTiming(1, { duration: 280 });
+    scale.value = withSequence(
+      withTiming(1.22, { duration: 520, easing: Easing.out(Easing.cubic) }),
+      withTiming(0.94, { duration: 340, easing: Easing.inOut(Easing.quad) }),
+      withTiming(1.06, { duration: 420, easing: Easing.out(Easing.cubic) }),
+      withTiming(1, { duration: 380, easing: Easing.inOut(Easing.quad) }),
     );
-  }, [scale]);
+  }, [opacity, scale]);
   const animStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
     transform: [{ scale: scale.value }],
   }));
   return (
@@ -1120,37 +1121,17 @@ export default function QuizRunView({ runId }: QuizRunViewProps) {
                     : t('quizPlay.matchEnded')}
                 </Text>
                 {myPrize > 0 ? (
-                  <View style={styles.prizeOutcomeWin}>
-                    <Text style={styles.prizeOutcomeWinTitle}>
-                      {t('quizPlay.youWonPrizeTitle')}
-                    </Text>
-                    <Text style={styles.prizeOutcomeWinAmount}>
-                      {t('quizPlay.congratsAmount', { n: myPrize })}
-                    </Text>
-                  </View>
+                  <Text style={styles.prizeHeroAmount}>
+                    {t('quizPlay.congratsAmount', { n: myPrize })}
+                  </Text>
                 ) : (
-                  <View style={styles.prizeOutcomeLose}>
-                    <Text style={styles.prizeOutcomeLoseTitle}>
-                      {t('quizPlay.noPrizeThisTimeTitle')}
-                    </Text>
-                    <Text style={styles.prizeOutcomeLoseBody}>
-                      {t('quizPlay.noPrizeThisTimeBody')}
-                    </Text>
-                  </View>
+                  <Text style={styles.prizeHeroMuted}>{t('quizPlay.noPrizeThisTimeTitle')}</Text>
                 )}
                 {(results?.me?.score ?? myRankingEntry?.score) != null ? (
                   <Text style={styles.prizeScoreLine}>
-                    {myPrize > 0
-                      ? t('quizPlay.scoreLineWithPrize', {
-                          score: results?.me?.score ?? myRankingEntry?.score,
-                          prize: myPrize,
-                        })
-                      : t('quizPlay.scoreLine', { score: results?.me?.score ?? myRankingEntry?.score })}
-                  </Text>
-                ) : null}
-                {results?.resultsExpiresAt ? (
-                  <Text style={styles.prizeExpiry}>
-                    {t('quizPlay.resultsExpiry')}
+                    {t('quizPlay.scoreLine', {
+                      score: results?.me?.score ?? myRankingEntry?.score,
+                    })}
                   </Text>
                 ) : null}
 
@@ -1162,15 +1143,28 @@ export default function QuizRunView({ runId }: QuizRunViewProps) {
                       const uid = entry.user?.id ?? entry.userId;
                       const isMe = user && uid === user.id;
                       const prize = entry.creditsWon || 0;
+                      const pos = entry.position ?? index + 1;
+                      const podium = pos <= 3;
                       return (
                         <Animated.View
                           key={uid ?? index}
-                          entering={FadeInDown.delay(50 * index).duration(260)}
-                          style={[styles.prizeRowLive, isMe && styles.prizeRowMe]}
+                          entering={FadeInDown.delay(80 * index).duration(280)}
+                          style={[
+                            styles.prizeRowLive,
+                            isMe && styles.prizeRowMe,
+                            podium && styles.prizeRowPodium,
+                          ]}
                         >
-                          <Text style={styles.prizePos}>#{entry.position ?? index + 1}</Text>
+                          <Text
+                            style={[
+                              styles.prizePos,
+                              podium && styles.prizePosPodium,
+                            ]}
+                          >
+                            #{pos}
+                          </Text>
                           <View style={{ flex: 1 }}>
-                            <Text style={styles.prizeName} numberOfLines={1}>
+                            <Text style={[styles.prizeName, podium && styles.prizeNamePodium]} numberOfLines={1}>
                               {isMe ? t('quizPlay.you') : entry.user?.username || t('quizPlay.playerFallback', { id: uid })}
                             </Text>
                             <Text style={styles.prizePts}>{t('quizPlay.scoreLine', { score: entry.score ?? 0 })}</Text>
@@ -1186,8 +1180,17 @@ export default function QuizRunView({ runId }: QuizRunViewProps) {
                   )}
                 </View>
 
-                <Pressable style={styles.exitBtn} onPress={confirmExitPrizes}>
-                  <Text style={styles.exitBtnText}>{t('quizPlay.backToHome')}</Text>
+                {results?.resultsExpiresAt ? (
+                  <Text style={styles.prizeExpiry}>{t('quizPlay.resultsExpiry')}</Text>
+                ) : null}
+
+                <Pressable
+                  style={({ pressed }) => [styles.exitBtnSolid, pressed && { opacity: 0.9 }]}
+                  onPress={confirmExitPrizes}
+                >
+                  <LinearGradient {...brandGradientProps} style={styles.exitBtnSolidGrad}>
+                    <Text style={styles.exitBtnSolidText}>{t('quizPlay.backToHome')}</Text>
+                  </LinearGradient>
                 </Pressable>
               </Animated.View>
             )
@@ -1705,10 +1708,55 @@ const styles = StyleSheet.create({
   },
   prizeHero: {
     ...titleTypeface,
-    fontSize: 30,
+    fontSize: 34,
     fontWeight: '800',
     color: Colors.light.text,
     textAlign: 'center',
+    letterSpacing: -0.4,
+  },
+  prizeHeroAmount: {
+    ...titleTypeface,
+    fontSize: 28,
+    fontWeight: '800',
+    color: Colors.light.primary,
+    textAlign: 'center',
+    marginTop: 4,
+  },
+  prizeHeroMuted: {
+    ...titleTypeface,
+    fontSize: 17,
+    fontWeight: '700',
+    color: Colors.light.textSecondary,
+    textAlign: 'center',
+    marginTop: 4,
+  },
+  prizeRowPodium: {
+    paddingVertical: 12,
+  },
+  prizePosPodium: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: Colors.light.text,
+  },
+  prizeNamePodium: {
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  exitBtnSolid: {
+    marginTop: Spacing.five,
+    borderRadius: 14,
+    overflow: 'hidden',
+    alignSelf: 'stretch',
+  },
+  exitBtnSolidGrad: {
+    paddingVertical: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  exitBtnSolidText: {
+    color: '#FFFFFF',
+    fontWeight: '800',
+    fontSize: 16,
   },
   prizeOutcomeWin: {
     marginTop: Spacing.two,

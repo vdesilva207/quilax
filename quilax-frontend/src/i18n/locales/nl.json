@@ -349,7 +349,7 @@
     "nextQuizWhen": "Start {{when}}",
     "nextQuizPrize": "~{{n}} creditsprijs",
     "nextQuizOpen": "Bekijk & doe mee",
-    "noNextQuiz": "Geen komende quiz in zicht. Blader en doe mee.",
+    "noNextQuiz": "Nog niets gepland",
     "yourStanding": "Je bent #{{rank}} · {{points}} punten dit seizoen",
     "yourStandingNew": "Nog geen punten dit seizoen – begin met klimmen!",
     "streakLine": "Streak: {{n}} dagen spelen",
@@ -386,7 +386,9 @@
     "viewFullRanking": "Bekijk de volledige ranglijst →",
     "loadError": "Kan quizzen niet laden",
     "loadErrorHint": "Controleer uw verbinding en tik op opnieuw proberen. Je kunt ook naar beneden trekken om te vernieuwen.",
-    "liveNow": "Nu live"
+    "liveNow": "Nu live",
+    "standingPoints": "{{points}} pts dit seizoen",
+    "openSeason": "Ranking openen →"
   },
   "seasonDetail": {
     "title": "Seizoenen",
@@ -1105,7 +1107,7 @@
     "composePlaceholder": "Wat gebeurt er?",
     "addPhoto": "Foto toevoegen",
     "removePhoto": "Foto verwijderen",
-    "noPostsYet": "Nog geen berichten. Schrijf de eerste!",
+    "noPostsYet": "Je muur is leeg",
     "hiddenByModeration": "Verborgen met mate",
     "publicHistoryTitle": "Publieke geschiedenis",
     "publicHistorySub": "Als dit is uitgeschakeld, kunnen anderen uw quizgeschiedenis niet zien",
@@ -1205,7 +1207,9 @@
     "recoverReasonNeverRan": "Niet gespeeld (storing of vertraging)",
     "recoverError": "Credit kon niet worden teruggevraagd",
     "noPlayedHistory": "Nog geen quizzes gespeeld.",
-    "scorePoints": "{{n}} pts"
+    "scorePoints": "{{n}} pts",
+    "writeFirstPost": "Schrijf de eerste",
+    "noPlayedYet": "Je hebt nog geen quiz gespeeld"
   },
   "messages": {
     "title": "Berichten",

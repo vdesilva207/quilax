@@ -349,7 +349,7 @@
     "nextQuizWhen": "Começa {{when}}",
     "nextQuizPrize": "~{{n}} prêmio de créditos",
     "nextQuizOpen": "Ver e participar",
-    "noNextQuiz": "Nenhum quiz próximo à vista. Navegue e participe de um.",
+    "noNextQuiz": "Nada marcado ainda",
     "yourStanding": "Você tem #{{rank}} · {{points}} pontos nesta temporada",
     "yourStandingNew": "Nenhum ponto ainda nesta temporada – comece a escalar!",
     "streakLine": "Sequência: {{n}} dias jogando",
@@ -386,7 +386,9 @@
     "viewFullRanking": "Ver classificação completa →",
     "loadError": "Não foi possível carregar os questionários",
     "loadErrorHint": "Verifique sua conexão e toque em tentar novamente. Você também pode puxar para baixo para atualizar.",
-    "liveNow": "A decorrer agora"
+    "liveNow": "A decorrer agora",
+    "standingPoints": "{{points}} pts esta temporada",
+    "openSeason": "Ver ranking →"
   },
   "seasonDetail": {
     "title": "Estações",
@@ -1105,7 +1107,7 @@
     "composePlaceholder": "O que está acontecendo?",
     "addPhoto": "Adicionar foto",
     "removePhoto": "Remover foto",
-    "noPostsYet": "Nenhuma postagem ainda. Escreva o primeiro!",
+    "noPostsYet": "O teu mural está vazio",
     "hiddenByModeration": "Oculto pela moderação",
     "publicHistoryTitle": "História pública",
     "publicHistorySub": "Se desativado, outras pessoas não verão seu histórico de quizzes",
@@ -1205,7 +1207,9 @@
     "recoverReasonNeverRan": "Não foi jogado (falha ou atraso)",
     "recoverError": "Não foi possível recuperar o crédito",
     "noPlayedHistory": "Ainda não há quizzes jogados.",
-    "scorePoints": "{{n}} pts"
+    "scorePoints": "{{n}} pts",
+    "writeFirstPost": "Escrever a primeira",
+    "noPlayedYet": "Ainda não jogaste nenhum quiz"
   },
   "messages": {
     "title": "Mensagens",

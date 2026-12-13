@@ -349,7 +349,7 @@
     "nextQuizWhen": "Startet {{when}}",
     "nextQuizPrize": "~{{n}} Credits Preis",
     "nextQuizOpen": "Anzeigen und beitreten",
-    "noNextQuiz": "Kein bevorstehendes Quiz in Sicht. Stöbern Sie und treten Sie einem bei.",
+    "noNextQuiz": "Noch nichts geplant",
     "yourStanding": "Du bist #{{rank}} · {{points}} Punkte in dieser Saison",
     "yourStandingNew": "In dieser Saison noch keine Punkte – fang an zu klettern!",
     "streakLine": "Streak: {{n}} Tage gespielt",
@@ -386,7 +386,9 @@
     "viewFullRanking": "Vollständiges Ranking anzeigen →",
     "loadError": "Quizze konnten nicht geladen werden",
     "loadErrorHint": "Überprüfen Sie Ihre Verbindung und tippen Sie auf „Wiederholen“. Sie können zum Aktualisieren auch nach unten ziehen.",
-    "liveNow": "Jetzt live"
+    "liveNow": "Jetzt live",
+    "standingPoints": "{{points}} Pkt. diese Saison",
+    "openSeason": "Ranking öffnen →"
   },
   "seasonDetail": {
     "title": "Jahreszeiten",
@@ -1105,7 +1107,7 @@
     "composePlaceholder": "Was ist los?",
     "addPhoto": "Foto hinzufügen",
     "removePhoto": "Foto entfernen",
-    "noPostsYet": "Noch keine Beiträge. Schreiben Sie den ersten!",
+    "noPostsYet": "Deine Pinnwand ist leer",
     "hiddenByModeration": "Von der Moderation ausgeblendet",
     "publicHistoryTitle": "Öffentliche Geschichte",
     "publicHistorySub": "Wenn diese Option deaktiviert ist, können andere Ihren Quizverlauf nicht sehen",
@@ -1205,7 +1207,9 @@
     "recoverReasonNeverRan": "Nicht gespielt (Ausfall oder Verzögerung)",
     "recoverError": "Credit konnte nicht zurückgeholt werden",
     "noPlayedHistory": "Noch keine Quizzes gespielt.",
-    "scorePoints": "{{n}} Pkt."
+    "scorePoints": "{{n}} Pkt.",
+    "writeFirstPost": "Ersten Post schreiben",
+    "noPlayedYet": "Du hast noch kein Quiz gespielt"
   },
   "messages": {
     "title": "Nachrichten",
