@@ -22,6 +22,13 @@
 # Optional (Fase 2 Stripe): STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
 #
 # Keep-alive: `.github/workflows/prod-keepalive.yml` pings /health.
+#
+# Soft-launch capacity:
+# - One Docker web instance is enough initially (Socket.IO Redis adapter is ready).
+# - When CPU/sockets saturate under live quizzes, scale to 2 web instances in the
+#   Render dashboard (do not enable ENABLE_CLUSTERING in-process).
+# - Set DB_POOL_SIZE so each instance's Prisma pool fits Postgres max_connections
+#   (e.g. 2 instances × 40 ≈ leave headroom for migrations/admin).
 services:
   - type: web
     name: quilax-api
@@ -33,6 +40,10 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: DB_POOL_SIZE
+        value: "40"
+      - key: DB_POOL_TIMEOUT
+        value: "30"
       - key: SKIP_EMAIL
         value: "false"
       - key: FRONTEND_APP_URL

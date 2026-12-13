@@ -59,10 +59,10 @@ const rateLimiters = {
     message: 'Has alcanzado el límite de creación de quizzes. Por favor, espera 1 hora.',
   }),
 
-  // Quiz participation - más permisivo
+  // Quiz participation — soft-launch headroom for carrier NAT / shared IPs
   quizParticipation: createRateLimiter({
     windowMs: 60 * 1000, // 1 minuto
-    max: 100, // 100 participaciones por minuto
+    max: 400, // 400 req/min/IP (was 100; join+answer storms share IPs)
     message: 'Demasiadas participaciones en quizzes. Por favor, espera un momento.',
   }),
 

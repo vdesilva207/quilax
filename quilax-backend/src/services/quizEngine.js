@@ -591,13 +591,13 @@ export async function advanceExpiredQuizRuns() {
     },
     select: { id: true },
     // Soft-launch headroom: cap work per tick so many live quizzes don't stall phases.
-    take: Number(process.env.QUIZ_ADVANCE_BATCH || 40),
+    take: Number(process.env.QUIZ_ADVANCE_BATCH || 80),
     orderBy: { phaseEndsAt: "asc" },
   });
 
   const CONCURRENCY = Math.max(
     1,
-    Number(process.env.QUIZ_ADVANCE_CONCURRENCY || 5)
+    Number(process.env.QUIZ_ADVANCE_CONCURRENCY || 8)
   );
   for (let i = 0; i < runs.length; i += CONCURRENCY) {
     const slice = runs.slice(i, i + CONCURRENCY);

@@ -50,33 +50,36 @@ router.post("/enroll/:quizId", auth, requireMoneyEligibility("QUIZ_ENTRY"), asyn
       balance = user?.balance ?? 0;
       alreadyEnrolled = true;
     } else {
-      const result = await prisma.$transaction(async (tx) => {
-        const user = await tx.user.findUnique({ where: { id: userId } });
-        if (!user) throw new Error("USER_NOT_FOUND");
-        if (user.balance < ENTRY_COST) throw new Error("INSUFFICIENT_BALANCE");
+      const result = await prisma.$transaction(
+        async (tx) => {
+          const user = await tx.user.findUnique({ where: { id: userId } });
+          if (!user) throw new Error("USER_NOT_FOUND");
+          if (user.balance < ENTRY_COST) throw new Error("INSUFFICIENT_BALANCE");
 
-        const created = await tx.quizEnrollment.create({
-          data: { quizId, userId },
-        });
+          const created = await tx.quizEnrollment.create({
+            data: { quizId, userId },
+          });
 
-        const updatedUser = await tx.user.update({
-          where: { id: userId },
-          data: { balance: { decrement: ENTRY_COST } },
-          select: { balance: true },
-        });
+          const updatedUser = await tx.user.update({
+            where: { id: userId },
+            data: { balance: { decrement: ENTRY_COST } },
+            select: { balance: true },
+          });
 
-        await tx.transaction.create({
-          data: {
-            userId,
-            quizId,
-            type: "QUIZ_ENTRY",
-            amount: ENTRY_COST,
-            currency: "CREDIT",
-          },
-        });
+          await tx.transaction.create({
+            data: {
+              userId,
+              quizId,
+              type: "QUIZ_ENTRY",
+              amount: ENTRY_COST,
+              currency: "CREDIT",
+            },
+          });
 
-        return { enrollment: created, balance: updatedUser.balance };
-      });
+          return { enrollment: created, balance: updatedUser.balance };
+        },
+        { maxWait: 15_000, timeout: 20_000 }
+      );
       enrollment = result.enrollment;
       balance = result.balance;
     }
@@ -376,96 +379,138 @@ router.post("/:quizRunId/join", auth, async (req, res) => {
       });
     }
 
-    const joinResult = await prisma.$transaction(async (tx) => {
-      const existingParticipant = await tx.quizParticipant.findUnique({
-        where: {
-          quizRunId_userId: {
-            quizRunId,
-            userId: user.id,
-          },
-        },
-      });
+    // Soft-launch: allocate position via Redis INCR outside the hot txn.
+    // Retry on pool starvation (P2024) / interactive timeout under join storms.
+    let reservedPosition = null;
+    try {
+      reservedPosition = await redis.incr(`quizRun:${quizRunId}:joinSeq`);
+    } catch {
+      reservedPosition = null;
+    }
 
-      if (existingParticipant) {
-        return {
-          alreadyJoined: true,
-          joinPosition: null,
-          earlyJoinBonus: existingParticipant.score || 0,
-          totalPrizeCredits: run.totalPrizeCredits,
-        };
+    const runJoinTxn = () =>
+      prisma.$transaction(
+        async (tx) => {
+          const existingParticipant = await tx.quizParticipant.findUnique({
+            where: {
+              quizRunId_userId: {
+                quizRunId,
+                userId: user.id,
+              },
+            },
+          });
+
+          if (existingParticipant) {
+            return {
+              alreadyJoined: true,
+              joinPosition: null,
+              earlyJoinBonus: existingParticipant.score || 0,
+              totalPrizeCredits: run.totalPrizeCredits,
+            };
+          }
+
+          let joinPosition = reservedPosition;
+          if (!joinPosition || joinPosition < 1) {
+            const participantsCount = await tx.quizParticipant.count({
+              where: { quizRunId },
+            });
+            joinPosition = participantsCount + 1;
+          }
+          const earlyJoinBonus = getEarlyJoinBonus(joinPosition);
+
+          await tx.quizParticipant.create({
+            data: {
+              quizRunId,
+              userId: user.id,
+              status: "ACTIVE",
+              score: earlyJoinBonus,
+            },
+          });
+
+          await tx.quizScore.upsert({
+            where: {
+              quizRunId_userId: {
+                quizRunId,
+                userId: user.id,
+              },
+            },
+            // Never overwrite accrued question points — only seed on create
+            update: {},
+            create: {
+              quizRunId,
+              userId: user.id,
+              score: earlyJoinBonus,
+            },
+          });
+
+          // Enroll already charged ENTRY_COST — do not debit again.
+          // Still credit the prize pool once when the participant joins.
+          if (!alreadyPaid) {
+            await tx.user.update({
+              where: { id: user.id },
+              data: {
+                balance: { decrement: ENTRY_COST },
+              },
+            });
+
+            await tx.transaction.create({
+              data: {
+                userId: user.id,
+                quizId: run.quizId,
+                amount: ENTRY_COST,
+                currency: "CREDIT",
+                type: "QUIZ_ENTRY",
+              },
+            });
+
+            await tx.quizEnrollment.create({
+              data: { quizId: run.quizId, userId: user.id },
+            });
+          }
+
+          const updatedRun = await tx.quizRun.update({
+            where: { id: quizRunId },
+            data: {
+              totalPrizeCredits: { increment: ENTRY_COST },
+            },
+          });
+
+          return {
+            alreadyJoined: false,
+            joinPosition,
+            earlyJoinBonus,
+            totalPrizeCredits: updatedRun.totalPrizeCredits,
+          };
+        },
+        { maxWait: 10_000, timeout: 12_000 }
+      );
+
+    const isRetryableJoinError = (err) => {
+      const code = err?.code;
+      if (code === "P2024" || code === "P2034") return true;
+      const msg = String(err?.message || "");
+      return (
+        msg.includes("Timed out fetching a new connection") ||
+        msg.includes("Transaction already closed") ||
+        msg.includes("Unable to start a transaction") ||
+        msg.includes("connection pool")
+      );
+    };
+
+    let joinResult;
+    let lastJoinErr;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try {
+        joinResult = await runJoinTxn();
+        lastJoinErr = null;
+        break;
+      } catch (err) {
+        lastJoinErr = err;
+        if (!isRetryableJoinError(err) || attempt === 3) throw err;
+        await new Promise((r) => setTimeout(r, 40 * (attempt + 1) + Math.floor(Math.random() * 80)));
       }
-
-      const participantsCount = await tx.quizParticipant.count({
-        where: { quizRunId },
-      });
-
-      const joinPosition = participantsCount + 1;
-      const earlyJoinBonus = getEarlyJoinBonus(joinPosition);
-
-      await tx.quizParticipant.create({
-        data: {
-          quizRunId,
-          userId: user.id,
-          status: "ACTIVE",
-          score: earlyJoinBonus,
-        },
-      });
-
-      await tx.quizScore.upsert({
-        where: {
-          quizRunId_userId: {
-            quizRunId,
-            userId: user.id,
-          },
-        },
-        // Never overwrite accrued question points — only seed on create
-        update: {},
-        create: {
-          quizRunId,
-          userId: user.id,
-          score: earlyJoinBonus,
-        },
-      });
-
-      // Enroll already charged ENTRY_COST — do not debit again.
-      // Still credit the prize pool once when the participant joins.
-      if (!alreadyPaid) {
-        await tx.user.update({
-          where: { id: user.id },
-          data: {
-            balance: { decrement: ENTRY_COST },
-          },
-        });
-
-        await tx.transaction.create({
-          data: {
-            userId: user.id,
-            quizId: run.quizId,
-            amount: ENTRY_COST,
-            currency: "CREDIT",
-            type: "QUIZ_ENTRY",
-          },
-        });
-
-        await tx.quizEnrollment.create({
-          data: { quizId: run.quizId, userId: user.id },
-        });
-      }
-
-      const updatedRun = await tx.quizRun.update({
-        where: { id: quizRunId },
-        data: {
-          totalPrizeCredits: { increment: ENTRY_COST },
-        },
-      });
-
-      return {
-        alreadyJoined: false,
-        joinPosition,
-        earlyJoinBonus,
-        totalPrizeCredits: updatedRun.totalPrizeCredits,
-      };
-    });
+    }
+    if (lastJoinErr) throw lastJoinErr;
 
     // Always heal Redis membership (also on alreadyJoined — join-start enroll
     // creates the DB row first and used to skip this sadd).

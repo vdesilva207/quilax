@@ -7,13 +7,17 @@
  *
  * Uso:
  *   node scripts/stress-massive.mjs
- *   USERS=25000 JOINERS=15000 CONCURRENCY=800 ANSWERS=8000 node scripts/stress-massive.mjs
+ *   USERS=8000 JOINERS=5000 CONCURRENCY=200 ANSWERS=4000 node scripts/stress-massive.mjs
+ *   API_URL=http://127.0.0.1:3001 node scripts/stress-massive.mjs
+ *
+ * HTTP target comes from API_URL (default http://127.0.0.1:3001). Prisma still uses DATABASE_URL.
  */
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import http from "node:http";
+import https from "node:https";
 import { performance } from "node:perf_hooks";
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -21,6 +25,12 @@ import { dirname, join } from "node:path";
 
 const prisma = new PrismaClient();
 const API = process.env.API_URL || "http://127.0.0.1:3001";
+const API_URL = new URL(API);
+const API_PROTOCOL = API_URL.protocol === "https:" ? https : http;
+const API_HOSTNAME = API_URL.hostname || "127.0.0.1";
+const API_PORT =
+  API_URL.port ||
+  (API_URL.protocol === "https:" ? "443" : API_URL.protocol === "http:" ? "80" : "3001");
 const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET) throw new Error("JWT_SECRET missing — load .env");
 
@@ -35,7 +45,7 @@ const PREFIX = "loadtest";
 const RUN = `stress${Date.now().toString(36)}`;
 const __dir = dirname(fileURLToPath(import.meta.url));
 
-const agent = new http.Agent({ keepAlive: true, maxSockets: CONCURRENCY * 2 });
+const agent = new API_PROTOCOL.Agent({ keepAlive: true, maxSockets: CONCURRENCY * 2 });
 
 function tokenFor(user) {
   return jwt.sign({ id: user.id, role: user.role || "USER" }, JWT_SECRET, {
@@ -47,17 +57,19 @@ function request(method, path, { token, body, timeoutMs = 20_000 } = {}) {
   return new Promise((resolve) => {
     const started = performance.now();
     const payload = body !== undefined ? JSON.stringify(body) : null;
-    const req = http.request(
+    const reqPath = path.startsWith("/") ? path : `/${path}`;
+    const req = API_PROTOCOL.request(
       {
-        hostname: "127.0.0.1",
-        port: 3001,
-        path,
+        hostname: API_HOSTNAME,
+        port: API_PORT,
+        path: reqPath,
         method,
         agent,
         timeout: timeoutMs,
         headers: {
           accept: "application/json",
           "user-agent": `quilax-stress/${RUN}`,
+          host: API_URL.host,
           ...(token ? { authorization: `Bearer ${token}` } : {}),
           ...(payload
             ? {
@@ -293,6 +305,22 @@ async function main() {
   const runId = ensure.data.run.id;
   console.log(`✅ run ${runId} phase=${ensure.data.run.phase}`);
 
+  // Hold PRE_START long enough for the join storm (scheduler otherwise advances).
+  const lobbyHoldMs = Number(process.env.LOBBY_HOLD_MS || 30 * 60_000);
+  await prisma.quizRun.update({
+    where: { id: runId },
+    data: {
+      phase: "PRE_START",
+      phaseEndsAt: new Date(Date.now() + lobbyHoldMs),
+    },
+  });
+  try {
+    const redis = (await import("../src/lib/redis.js")).default;
+    await redis.set(`quizRun:${runId}:phase`, "PRE_START");
+  } catch {
+    /* optional */
+  }
+
   const report = {
     run: RUN,
     at: new Date().toISOString(),
@@ -335,31 +363,60 @@ async function main() {
   console.log(`  → DB participants=${participants} pool=${runState?.totalPrizeCredits}`);
 
   // —— Force ANSWER phase ——
+  const q0 = quiz.questions[0];
   await prisma.quizRun.update({
     where: { id: runId },
     data: {
       phase: "QUESTION_ANSWER",
       currentIndex: 0,
       phaseStartedAt: new Date(),
-      phaseEndsAt: new Date(Date.now() + 5 * 60_000),
+      phaseEndsAt: new Date(Date.now() + 10 * 60_000),
     },
   });
-  // best-effort redis phase sync is internal; API reads DB for this route
+  try {
+    const redis = (await import("../src/lib/redis.js")).default;
+    await redis.set(`quizRun:${runId}:phase`, "QUESTION_ANSWER");
+    // Cache questions for submitAnswer hot path
+    await redis.set(
+      `quizRun:${runId}:questions`,
+      JSON.stringify(quiz.questions || [])
+    );
+  } catch {
+    /* optional */
+  }
 
   const correct =
-    quiz.questions[0]?.answers?.find((a) => a.isCorrect)?.text || "OK-0";
+    q0?.answers?.find((a) => a.isCorrect)?.text || "OK-0";
+  const questionId = q0?.id;
 
-  // —— ANSWER STORM ——
-  const answerSlice = joinSlice.slice(0, Math.min(ANSWER_N, joinSlice.length));
-  console.log(`\n✍️  ANSWER STORM — ${answerSlice.length} answers @ concurrency ${CONCURRENCY}`);
+  // Only users who actually joined can answer
+  const joinedUserIds = new Set(
+    (
+      await prisma.quizParticipant.findMany({
+        where: { quizRunId: runId },
+        select: { userId: true },
+        take: Math.min(ANSWER_N, JOINERS),
+      })
+    ).map((p) => p.userId)
+  );
+  const answerSlice = tokens
+    .filter((t) => joinedUserIds.has(t.user.id))
+    .slice(0, Math.min(ANSWER_N, joinedUserIds.size));
+  console.log(
+    `\n✍️  ANSWER STORM — ${answerSlice.length} answers @ concurrency ${CONCURRENCY} (questionId=${questionId})`
+  );
   const tAns = performance.now();
   const answerSamples = await mapPool(
     answerSlice,
     CONCURRENCY,
     async ({ token }) =>
-      request("POST", `/quiz-play/${runId}/answer`, {
+      request("POST", `/quiz-run/${runId}/answer`, {
         token,
-        body: { answer: correct },
+        body: {
+          questionId,
+          answer: correct,
+          responseTimeMs: 400 + Math.floor(Math.random() * 800),
+        },
       }),
     (done, total) => process.stdout.write(`\r  answers ${done}/${total}`)
   );

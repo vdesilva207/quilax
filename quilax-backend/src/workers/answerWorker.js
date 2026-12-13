@@ -87,7 +87,7 @@ const worker = new Worker(
   },
   {
     connection: redis,
-    concurrency: process.env.DEV_LIGHT_WORKERS === "true" ? 4 : 50,
+    concurrency: process.env.DEV_LIGHT_WORKERS === "true" ? 4 : 80,
   }
 );
 
