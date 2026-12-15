@@ -5,6 +5,7 @@ import {
   getCurrentSeason,
   ensureSeasonsExist,
 } from './prizeConfigService.js';
+import { isDemoSoftbotEmail } from '../utils/demoSoftbots.js';
 
 const MIN_PRIZE_POOL = 10;
 
@@ -48,6 +49,7 @@ export async function distributePrizes(quizRunId) {
 
     for (const winner of distribution.winners) {
       if (!winner.creditsWon || winner.creditsWon <= 0) continue;
+      if (isDemoSoftbotEmail(winner.user?.email)) continue;
 
       const createdWinner = await tx.quizWinner.create({
         data: {

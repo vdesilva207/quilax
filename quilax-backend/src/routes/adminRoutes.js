@@ -36,6 +36,27 @@ router.post("/softlaunch/seed-quizzes", async (req, res) => {
 
 /*
 ====================================
+SOFT-LAUNCH: seed demo bots for App Review (profiles + history + safe lobby)
+POST /admin/softlaunch/seed-demo-bots
+Body: { count?: number }  // default 150
+====================================
+*/
+router.post("/softlaunch/seed-demo-bots", async (req, res) => {
+  try {
+    const { seedSoftlaunchDemoBots } = await import(
+      "../services/softlaunchDemoBotsService.js"
+    );
+    const count = req.body?.count != null ? Number(req.body.count) : undefined;
+    const result = await seedSoftlaunchDemoBots({ count });
+    res.json({ success: true, ...result });
+  } catch (error) {
+    console.error("softlaunch demo bots:", error);
+    res.status(500).json({ error: error?.message || "Demo bot seed failed" });
+  }
+});
+
+/*
+====================================
 ADMIN QUIZZES OCCUPIED DATES
 GET /admin/quizzes/occupied-dates
 ====================================

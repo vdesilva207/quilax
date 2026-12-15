@@ -3,6 +3,7 @@
  * All quizDistribution percentages are shares of the TOTAL pot and must sum to 100%.
  */
 import prisma from '../lib/prisma.js';
+import { isDemoSoftbotEmail } from '../utils/demoSoftbots.js';
 
 /** Default: 5% jackpot + 5% platform + 10% creator + 80% winners = 100% */
 export const DEFAULT_PRIZE_CONFIG = {
@@ -188,6 +189,9 @@ async function loadRanking(quizRunId) {
       user: p.user,
     }));
   }
+
+  // Soft-launch demo bots fill lobbies/profiles but never take real prize slots.
+  ranking = ranking.filter((row) => !isDemoSoftbotEmail(row.user?.email));
 
   return { quizRun, ranking };
 }
