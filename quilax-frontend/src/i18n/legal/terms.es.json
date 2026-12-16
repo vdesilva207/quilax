@@ -5,11 +5,11 @@
   },
   {
     "title": "2. Quién presta el servicio",
-    "body": "Quilax es una plataforma de quizzes competitivos con premios en créditos.\nOperado por Vicente de Silva Ortiz, en fase de prelanzamiento (aún sin sociedad mercantil constituida). Cuando se constituya la empresa, se actualizarán aquí su razón social, NIF/CIF y domicilio.\nContacto solo dentro de la app (Soporte por tickets)."
+    "body": "Quilax (nombre comercial) es una plataforma de quizzes competitivos con premios en créditos.\nOperador: Cristina Ortiz Seidel, España.\nNIF: 28896321H · Domicilio fiscal: C/Puentezuelas 51, 4º, 18002 Granada (España).\nEmail: quilax@appquilax.com · Soporte: Configuración → Centro de ayuda / tickets."
   },
   {
     "title": "3. Qué puedes hacer en Quilax",
-    "body": "• Jugar quizzes en directo o programados.\n• Inscribirte pagando la entrada en créditos.\n• Crear quizzes (si cumples requisitos) sujetos a revisión.\n• Consultar rankings, mensajes, perfil y ayuda.\n• Depositar y retirar solo desde la web de Gestión (Wallet).\nNo es un casino: el resultado depende de conocimiento, rapidez y acierto."
+    "body": "• Jugar quizzes en directo o programados.\n• Inscribirte pagando la entrada en créditos.\n• Crear quizzes (si cumples requisitos) sujetos a revisión.\n• Consultar rankings, mensajes, perfil y ayuda.\n• En iOS: comprar créditos solo con In-App Purchase; depósitos IBAN y retiros SEPA en Gestión (web).\nNo es un casino: el resultado depende de conocimiento, rapidez y acierto (concurso de habilidad)."
   },
   {
     "title": "4. Edad y quién puede usar la app",
@@ -29,7 +29,7 @@
   },
   {
     "title": "8. Premios, bote y reparto",
-    "body": "Según reglas del quiz (posiciones y porcentajes). Puede haber parte para ganadores, plataforma, creador y jackpot/temporada.\nPodemos anular o retener premios por bots, multi-cuenta, colusión, fallos graves o KYC pendiente cuando aplique."
+    "body": "Según reglas del quiz (posiciones y porcentajes). Puede haber parte para ganadores, plataforma, creador y jackpot/temporada.\nPodemos anular o retener premios por bots, multi-cuenta, colusión, fallos graves o KYC pendiente cuando aplique.\n\n### Concurso de habilidad y Apple\nCada quiz con entrada en créditos y premios es un concurso de habilidad: gana quien más acierte y más rápido responda según las reglas del servidor.\nApple no es patrocinador de Quilax ni de ningún concurso, no aporta premios y no está involucrado de ninguna forma en la administración del concurso."
   },
   {
     "title": "9. Temporadas, ranking y jackpot",
@@ -40,16 +40,16 @@
     "body": "Requieren revisión. Hasta aprobarse no aparecen en público ni se puede unir nadie.\nTras rechazo (o aprobación con mensaje del admin) puedes escribir al Panel Admin en la ventana indicada (normalmente 72 h).\nEres responsable del contenido de tus preguntas."
   },
   {
-    "title": "11. Depósitos (Gestión / Wallet)",
-    "body": "Créditos: en iOS vía App Store; depósitos/retiros por transferencia IBAN en Gestión (web). El equipo confirma ingresos y retiros en soft launch."
+    "title": "11. Compra de créditos y depósitos",
+    "body": "En iOS: los créditos se compran solo con In-App Purchase (App Store) dentro de la app. No es un bypass: Gestión abierta desde iOS no vende créditos.\nDepósitos por transferencia IBAN: en la web de Gestión (navegador). Soft launch: confirmación manual del equipo.\nLos créditos de App Store no son retirables; depósitos bancarios y premios sí pueden serlo según saldo retirable."
   },
   {
     "title": "12. Retiros",
-    "body": "Desde Gestión a cuenta bancaria verificada. Pueden exigir KYC, 2FA y revisión anti-fraude.\nPlazos bancarios variables. Podemos retrasar, retener o rechazar retiros sospechosos."
+    "body": "Desde Gestión a cuenta bancaria a tu nombre. Obligatorios: verificación de identidad (KYC), 2FA y, si aplica, revisión anti-fraude.\nPlazos bancarios variables. Podemos retrasar, retener o rechazar retiros sospechosos."
   },
   {
     "title": "13. Verificación de identidad (KYC)",
-    "body": "Documento oficial, selfie/prueba de vida y datos bancarios coherentes.\nDocumentos ajenos o falsos: prohibidos. Pueden aplicarse medidas anti-blanqueo cuando proceda."
+    "body": "Para retirar fondos: documento oficial + selfie/prueba de vida (p. ej. Stripe Identity) y datos bancarios coherentes.\nDocumentos ajenos o falsos: prohibidos. Pueden aplicarse medidas anti-blanqueo cuando proceda."
   },
   {
     "title": "14. Reembolsos, errores y chargebacks",

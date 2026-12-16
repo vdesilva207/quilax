@@ -600,7 +600,7 @@
       "sectionTitle": "Condiciones de uso",
       "intro": "Documento completo aplicable a la app, la web de juego y Gestión (dinero). Incluye reglas de juego, créditos, premios, temporadas, KYC, retiros y conducta. La política de datos está en Configuración → Privacidad.",
       "footer": "Última actualización: {{date}}",
-      "defaultUpdatedDate": "25 de julio de 2026",
+      "defaultUpdatedDate": "16 de diciembre de 2026",
       "officialLanguageNote": "Esta es la versión oficial de los Términos y condiciones, redactada en español."
     },
     "faqPage": {
@@ -614,15 +614,19 @@
         },
         {
           "q": "¿Cómo retiro mis premios?",
-          "a": "Desde la pestaña Gestión abre la versión web de Quilax Wallet. Allí solicitas el retiro a tu cuenta bancaria verificada. Puede requerir revisión anti-fraude."
+          "a": "Desde Gestión (web) solicitas el retiro SEPA a tu IBAN. Antes hace falta verificar identidad (documento + selfie). Los créditos comprados con App Store no se pueden retirar; sí premios y depósitos bancarios."
         },
         {
-          "q": "¿Dónde deposito dinero?",
-          "a": "En iOS: compra créditos solo con In-App Purchase (App Store) dentro de la app. Los depósitos por transferencia IBAN están en la web de Gestión abierta en el navegador (no desde la app iOS). Los créditos comprados con App Store no se pueden retirar; sí los de depósito bancario y premios."
+          "q": "¿Dónde compro o añado créditos?",
+          "a": "En iOS: solo con In-App Purchase (App Store) dentro de la app. No abras Gestión desde la app para comprar. Depósitos IBAN: solo en la web de Gestión en el navegador. No hay bypass: es el mismo saldo de juego, con reglas distintas de retiro."
+        },
+        {
+          "q": "¿Es un concurso? ¿Apple participa?",
+          "a": "Sí: concurso de habilidad (acierto y velocidad). Apple no es patrocinador ni está involucrado. Reglas completas en Configuración → Términos."
         },
         {
           "q": "¿Por qué me piden DNI y selfie?",
-          "a": "En soft launch pedimos mayoría de edad al registrarte. Si hace falta más verificación para un retiro, te lo pediremos. Los documentos no se publican en tu perfil."
+          "a": "Para retirar dinero real exigimos verificación de identidad (Stripe Identity: documento + selfie). Los documentos no se publican en tu perfil."
         },
         {
           "q": "¿Puedo crear quizzes?",
@@ -899,6 +903,8 @@
     "shareAppStore": "App Store",
     "sharePlayStore": "Google Play",
     "tipsSection": "Tips",
+    "contestRulesTip": "Es un concurso de habilidad (conocimiento + velocidad), no un juego de azar. Premios según la tabla publicada.",
+    "appleDisclaimerTip": "Apple no es patrocinador ni está involucrado en este concurso.",
     "localTimeNote": "Hora en tu zona ({{tz}})",
     "earlyJoinKicker": "Bonus early join",
     "earlyJoinTitle": "Hasta +{{max}} puntos si te apuntas pronto",
@@ -1010,6 +1016,8 @@
     "poolLabel": "Bote",
     "poolCaption": "Se suma al prize pool",
     "note": "Al confirmar se te quitará {{credits}} y irá íntegramente al bote de premios. No es reembolsable.",
+    "contestRules": "Concurso de habilidad: gana quien más acierte y más rápido responda. Entrada en créditos; premios según la tabla del quiz. Detalle en Configuración → Términos.",
+    "appleDisclaimer": "Apple no es patrocinador ni está involucrado en este concurso de ninguna forma.",
     "earlyJoinTitle": "Early join: hasta +{{max}} pts",
     "preparing": "Preparando partida…",
     "confirm": "Confirmar"

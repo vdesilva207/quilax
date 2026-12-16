@@ -5,11 +5,11 @@
   },
   {
     "title": "2. Who provides the service",
-    "body": "Quilax is a competitive quiz platform with prizes in credits.\nOperated by Vicente de Silva Ortiz, in pre-launch phase (no company incorporated yet). When a company is formed, its legal name, tax ID and registered address will be updated here.\nContact only within the app (Support via tickets)."
+    "body": "Quilax (trade name) is a competitive quiz platform with prizes in credits.\nOperator: Cristina Ortiz Seidel, Spain.\nTax ID (NIF): 28896321H · Registered address: C/Puentezuelas 51, 4º, 18002 Granada (Spain).\nEmail: quilax@appquilax.com · Support: Settings → Help / tickets."
   },
   {
     "title": "3. What you can do on Quilax",
-    "body": "• Play live or scheduled quizzes.\n• Join by paying the entry fee in credits.\n• Create quizzes (if you meet the requirements), subject to review.\n• Check rankings, messages, profile and help.\n• Deposit and withdraw only from the Wallet website.\nThis is not a casino: the outcome depends on knowledge, speed and accuracy."
+    "body": "• Play live or scheduled quizzes.\n• Join by paying the entry fee in credits.\n• Create quizzes (if you meet the requirements), subject to review.\n• Check rankings, messages, profile and help.\n• On iOS: buy credits only via In-App Purchase; IBAN deposits and SEPA withdrawals via Wallet (web).\nThis is not a casino: the outcome depends on knowledge, speed and accuracy (skill contest)."
   },
   {
     "title": "4. Age and who can use the app",
@@ -29,7 +29,7 @@
   },
   {
     "title": "8. Prizes, pool and payout",
-    "body": "According to the quiz's prize rules (positions and percentages). There may be a share for winners, the platform, the creator and the jackpot/season.\nWe may void or withhold prizes for bots, multi-accounting, collusion, serious failures or pending KYC when applicable."
+    "body": "According to the quiz's prize rules (positions and percentages). There may be a share for winners, the platform, the creator and the jackpot/season.\nWe may void or withhold prizes for bots, multi-accounting, collusion, serious failures or pending KYC when applicable.\n\n### Skill contest and Apple\nEach paid quiz is a skill contest: winners are ranked by correct answers and speed under server rules.\nApple is not a sponsor of Quilax or any contest, does not provide prizes, and is not involved in administering the contest in any way."
   },
   {
     "title": "9. Seasons, ranking and jackpot",
@@ -40,16 +40,16 @@
     "body": "They require review. Until approved, they don't appear publicly and no one can join.\nAfter rejection (or approval with a message from the admin) you can write to the Admin Panel within the indicated window (usually 72 h).\nYou are responsible for the content of your questions."
   },
   {
-    "title": "11. Deposits (Wallet)",
-    "body": "Credits: on iOS via the App Store; deposits/withdrawals by IBAN transfer on Gestión (web). The team confirms deposits and withdrawals during soft launch."
+    "title": "11. Buying credits and deposits",
+    "body": "On iOS: credits are purchased only with In-App Purchase (App Store) inside the app. Not a bypass: Wallet opened from iOS does not sell credits.\nIBAN bank deposits: on the Wallet website (browser). Soft launch: manual team confirmation.\nApp Store credits are not withdrawable; bank deposits and prizes may be, per withdrawable balance."
   },
   {
     "title": "12. Withdrawals",
-    "body": "From Wallet to a verified bank account. May require KYC, 2FA and anti-fraud review.\nBank processing times vary. We may delay, hold or reject suspicious withdrawals."
+    "body": "From Wallet to a bank account in your name. Required: identity verification (KYC), 2FA and, when applicable, anti-fraud review.\nBank processing times vary. We may delay, hold or reject suspicious withdrawals."
   },
   {
     "title": "13. Identity verification (KYC)",
-    "body": "Official document, selfie/liveness check and consistent bank details.\nDocuments belonging to others or falsified documents: prohibited. Anti-money-laundering measures may apply where relevant."
+    "body": "To withdraw funds: official ID + selfie/liveness (e.g. Stripe Identity) and consistent bank details.\nDocuments belonging to others or falsified documents: prohibited. Anti-money-laundering measures may apply where relevant."
   },
   {
     "title": "14. Refunds, errors and chargebacks",

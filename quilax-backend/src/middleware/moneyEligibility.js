@@ -73,7 +73,7 @@ function isSoftLaunchMoney() {
   return manualPayoutsEnabled();
 }
 
-/** KYC (Identity) obligatorio solo fuera de soft-launch / bypass. */
+/** KYC for deposits / play — soft-launch may waive. */
 function isKycRequired() {
   if (process.env.MONEY_REQUIRE_KYC === "false" || process.env.MONEY_REQUIRE_KYC === "0") {
     return false;
@@ -93,9 +93,27 @@ function isKycRequired() {
   return true;
 }
 
-function hasKyc(user) {
+/**
+ * Cash-out always requires Identity in production (App Store 5.1.1 / AML).
+ * Soft-launch does NOT waive withdraw KYC. Opt out only with MONEY_REQUIRE_KYC=false.
+ */
+function isWithdrawKycRequired() {
+  if (process.env.MONEY_REQUIRE_KYC === "false" || process.env.MONEY_REQUIRE_KYC === "0") {
+    return false;
+  }
+  if (
+    process.env.NODE_ENV !== "production" &&
+    (process.env.DEV_SKIP_KYC === "true" || process.env.DEV_SKIP_KYC === "1")
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function hasKyc(user, { forWithdraw = false } = {}) {
   if (user.idVerified) return true;
-  return !isKycRequired();
+  const required = forWithdraw ? isWithdrawKycRequired() : isKycRequired();
+  return !required;
 }
 
 /**
@@ -204,7 +222,7 @@ export async function checkMoneyEligibility(userId, action, opts = {}) {
           code: "UNDERAGE",
         };
       }
-      if (!hasKyc(user)) {
+      if (!hasKyc(user, { forWithdraw: true })) {
         return {
           allowed: false,
           status: 403,

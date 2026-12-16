@@ -9,12 +9,12 @@ const TERMS_OF_SERVICE = `# Términos y condiciones de Quilax
 Estos términos regulan el uso de Quilax: la aplicación móvil, la web de juego y la versión web de Gestión (Quilax Wallet), donde se gestionan depósitos, retiros y operaciones con dinero.
 Al crear una cuenta, iniciar sesión o usar cualquier parte del servicio, aceptas estos términos y la Política de privacidad (Configuración → Privacidad).
 Si no estás de acuerdo, no uses Quilax.
-Última actualización: 29 de agosto de 2026.
+Última actualización: 16 de diciembre de 2026.
 El contacto con Quilax se realiza dentro de la app (Centro de ayuda y Soporte por tickets) o por email en quilax@appquilax.com.
 
 ## 2. Quién presta el servicio
 Quilax (nombre comercial) es una plataforma de quizzes competitivos con premios en créditos.
-Operado por **Cristina Ortiz Seidel**, persona física en régimen de autónoma/a.
+Operador: **Cristina Ortiz Seidel**, España.
 - NIF: 28896321H
 - Domicilio fiscal: C/Puentezuelas 51, 4º, 18002 Granada (Granada), España
 - Email de contacto: quilax@appquilax.com
@@ -25,8 +25,9 @@ El canal principal de soporte es la app: Configuración → Centro de ayuda / So
 - Inscribirte pagando la entrada en créditos.
 - Crear quizzes propios (si cumples los requisitos) para que el equipo los revise y, si procede, los publique.
 - Consultar rankings de temporada, mensajes, perfil social y centro de ayuda.
-- Depositar y retirar valor monetario solo desde la web de Gestión (Wallet), no desde el chat ni desde el flujo de juego embebido.
-Quilax no es un casino ni un juego de azar puro: el resultado depende de conocimiento, rapidez y acierto en las preguntas, según las reglas de cada partida.
+- En iOS: comprar créditos solo con In-App Purchase (App Store). Depósitos IBAN y retiros SEPA desde la web de Gestión (Wallet).
+Quilax no es un casino ni un juego de azar puro: el resultado depende de conocimiento, rapidez y acierto en las preguntas (concurso de habilidad), según las reglas de cada partida.
+Apple no es patrocinador de Quilax ni de ningún concurso, no aporta premios y no está involucrado de ninguna forma en la administración del concurso.
 
 ## 4. Edad y quién puede usar la app
 Debes tener al menos **18 años cumplidos** para registrarte y usar Quilax.
@@ -86,6 +87,10 @@ Quilax puede anular o retener premios si hay indicios de:
 - Fallo grave del sistema que invalide el resultado.
 - Incumplimiento de KYC cuando el premio lo requiera.
 
+### Concurso de habilidad (Guideline App Store)
+Los quizzes con entrada en créditos y premios son concursos de habilidad: la clasificación final depende del acierto y la rapidez según las reglas del servidor y la tabla de premios del quiz.
+Apple no es patrocinador de Quilax ni de ningún concurso, no aporta premios y no está involucrado de ninguna forma en la administración del concurso.
+
 ## 9. Temporadas, ranking y jackpot
 Quilax organiza temporadas (duración típica: 45 días, salvo cambio comunicado).
 Durante la temporada puedes acumular puntos / posición en el ranking según tu actividad y resultados.
@@ -101,17 +106,17 @@ Podemos rechazar quizzes por calidad, legalidad, derechos de terceros, seguridad
 Tras un rechazo (y, si el admin te escribe al aprobar, también tras esa aprobación con mensaje), puedes contactar al panel admin dentro de la ventana indicada (normalmente 72 horas) desde Mensajes → Panel Admin.
 Eres responsable del contenido de tus preguntas (no copies ilegalmente, no publiques contenido ilícito, discriminatorio, engañoso o que infrinja derechos).
 
-## 11. Depósitos (Gestión / Wallet)
-- Los depósitos se realizan solo en la versión web de Gestión (Quilax Wallet).
-- La app móvil no procesa tarjetas a propósito (seguridad).
-- El procesador habitual es Stripe u otro proveedor equivalente.
-- Al depositar aceptas también las condiciones del procesador de pagos.
+## 11. Compra de créditos y depósitos
+- En iOS: los créditos se compran solo con In-App Purchase (App Store) dentro de la app. Gestión abierta desde iOS no vende créditos (no es un bypass).
+- Depósitos por transferencia IBAN: en la web de Gestión (navegador). Soft launch: confirmación manual del equipo.
+- Los créditos de App Store no son retirables; depósitos bancarios y premios pueden serlo según el saldo retirable.
+- Al comprar o depositar aceptas también las condiciones del procesador / tienda correspondiente.
 - Los plazos de abono en saldo dependen del método y de las comprobaciones anti-fraude.
 
 ## 12. Retiros
 - Los retiros se solicitan desde Gestión / Wallet hacia una cuenta bancaria asociada y verificada.
 - La cuenta bancaria debe estar a tu nombre (titular coincidente con tu identidad en Quilax).
-- Podemos exigir KYC completo, 2FA y revisión manual o automática anti-fraude antes de liberar fondos.
+- Para retirar es obligatorio KYC (verificación de identidad), 2FA y, si aplica, revisión anti-fraude.
 - Los retiros de importe elevado o con señales de riesgo quedan en revisión manual (PENDING_REVIEW) hasta que un administrador los apruebe o rechace.
 - Los plazos bancarios son variables y no dependen solo de Quilax.
 - Podemos retrasar, retener o rechazar un retiro si hay sospecha razonable de fraude, blanqueo, cargo indebido, disputa de pago, multi-cuenta o incumplimiento de estos términos.

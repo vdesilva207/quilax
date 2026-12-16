@@ -54,8 +54,10 @@ export async function createWithdrawRequest(userId, amount, ipAddress = null) {
       throw new Error('Debes ser mayor de 18 años para retirar fondos');
     }
 
+    // Cash-out always requires Identity in production (soft-launch does not waive).
     const kycRequired =
       process.env.MONEY_REQUIRE_KYC !== 'false' &&
+      process.env.MONEY_REQUIRE_KYC !== '0' &&
       !(
         process.env.NODE_ENV !== 'production' &&
         (process.env.DEV_SKIP_KYC === 'true' || process.env.DEV_SKIP_KYC === '1')
@@ -655,6 +657,7 @@ export async function createManualWithdrawRequest(
 
   const kycRequired =
     process.env.MONEY_REQUIRE_KYC !== "false" &&
+    process.env.MONEY_REQUIRE_KYC !== "0" &&
     !(
       process.env.NODE_ENV !== "production" &&
       (process.env.DEV_SKIP_KYC === "true" || process.env.DEV_SKIP_KYC === "1")

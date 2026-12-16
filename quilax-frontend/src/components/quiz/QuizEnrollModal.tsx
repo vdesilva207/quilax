@@ -94,6 +94,9 @@ export default function QuizEnrollModal({
               {t('enroll.note', { credits: creditLabel })}
             </Text>
 
+            <Text style={styles.contestRules}>{t('enroll.contestRules')}</Text>
+            <Text style={styles.appleDisclaimer}>{t('enroll.appleDisclaimer')}</Text>
+
             {earlyJoinLabel || earlyJoinMax ? (
               <View style={styles.earlyJoinBox}>
                 <Text style={styles.earlyJoinTitle}>
@@ -242,6 +245,21 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     fontSize: 13,
     textAlign: 'center',
+  },
+  contestRules: {
+    marginTop: Spacing.two,
+    color: Colors.light.textSecondary,
+    lineHeight: 18,
+    fontSize: 12,
+    textAlign: 'center',
+  },
+  appleDisclaimer: {
+    marginTop: Spacing.one,
+    color: Colors.light.textSecondary,
+    lineHeight: 17,
+    fontSize: 11,
+    textAlign: 'center',
+    fontStyle: 'italic',
   },
   earlyJoinBox: {
     marginTop: Spacing.three,

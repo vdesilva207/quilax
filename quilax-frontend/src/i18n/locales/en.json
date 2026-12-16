@@ -600,7 +600,7 @@
       "sectionTitle": "Terms of use",
       "intro": "Full document applicable to the app, the game website and Wallet (money). Includes game rules, credits, prizes, seasons, KYC, withdrawals and conduct. The data policy is in Settings → Privacy.",
       "footer": "Last updated: {{date}}",
-      "defaultUpdatedDate": "July 25, 2026",
+      "defaultUpdatedDate": "December 16, 2026",
       "officialLanguageNote": "This English version is a translation provided for your convenience. The official Terms and conditions are in Spanish and prevail in case of any discrepancy."
     },
     "faqPage": {
@@ -614,15 +614,19 @@
         },
         {
           "q": "How do I withdraw my prizes?",
-          "a": "From the Wallet tab, open the Quilax Wallet website. There you request the withdrawal to your verified bank account. It may require anti-fraud review."
+          "a": "From Wallet (web) request a SEPA payout to your IBAN. Identity verification (document + selfie) is required first. App Store–purchased credits cannot be withdrawn; prizes and bank deposits can."
         },
         {
-          "q": "Where do I deposit money?",
-          "a": "On iOS: buy credits only with In-App Purchase (App Store) inside the app. Bank IBAN deposits are on the Wallet website in a browser (not from the iOS app). App Store credits cannot be withdrawn; bank deposits and prizes can."
+          "q": "Where do I buy or add credits?",
+          "a": "On iOS: only with In-App Purchase (App Store) inside the app. Do not open Wallet from the app to buy credits. IBAN deposits: only on the Wallet website in a browser. Same play balance; different withdrawal rules — not a bypass."
+        },
+        {
+          "q": "Is this a contest? Is Apple involved?",
+          "a": "Yes: a skill contest (accuracy and speed). Apple is not a sponsor and is not involved. Full rules in Settings → Terms."
         },
         {
           "q": "Why do you ask for my ID and a selfie?",
-          "a": "To verify your identity before handling money and to comply with anti-fraud rules. The team reviews the documents; they are not published on your profile."
+          "a": "Cash-out requires identity verification (Stripe Identity: document + selfie). Documents are not published on your profile."
         },
         {
           "q": "Can I create quizzes?",
@@ -899,6 +903,8 @@
     "shareAppStore": "App Store",
     "sharePlayStore": "Google Play",
     "tipsSection": "Tips",
+    "contestRulesTip": "This is a skill contest (knowledge + speed), not a game of chance. Prizes follow the published table.",
+    "appleDisclaimerTip": "Apple is not a sponsor and is not involved in this contest.",
     "localTimeNote": "Your local time ({{tz}})",
     "earlyJoinKicker": "Early-join bonus",
     "earlyJoinTitle": "Up to +{{max}} points if you join early",
@@ -1010,6 +1016,8 @@
     "poolLabel": "Pool",
     "poolCaption": "Added to the prize pool",
     "note": "Confirming will deduct {{credits}} and it will go entirely to the prize pool. It's not refundable.",
+    "contestRules": "Skill contest: winners are ranked by correct answers and speed. Entry fee in credits; prizes follow the quiz table. Full rules in Settings → Terms.",
+    "appleDisclaimer": "Apple is not a sponsor and is not involved in this contest in any way.",
     "earlyJoinTitle": "Early join: up to +{{max}} pts",
     "preparing": "Preparing the match…",
     "confirm": "Confirm"

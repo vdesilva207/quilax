@@ -625,6 +625,8 @@ export default function QuizDetailScreen() {
               <Text style={styles.tipItem}>· {t('quizDetail.warnConnection')}</Text>
               <Text style={styles.tipItem}>· {t('quizDetail.warnDisconnectPrize')}</Text>
               <Text style={styles.tipItem}>· {t('quizDetail.warnDontLeave')}</Text>
+              <Text style={styles.tipItem}>· {t('quizDetail.contestRulesTip')}</Text>
+              <Text style={styles.tipItem}>· {t('quizDetail.appleDisclaimerTip')}</Text>
             </View>
           </AppSection>
         ) : null}

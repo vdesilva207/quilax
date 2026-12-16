@@ -904,9 +904,10 @@ router.post('/identity/skip', auth, async (req, res) => {
       return res.status(404).json({ error: 'Usuario no encontrado' });
     }
 
+    // Soft-launch App Review: review@ can complete Identity skip when allowlisted.
     const allowlist = (
       process.env.KYC_SKIP_ALLOWLIST ||
-      ''
+      'review@appquilax.com'
     )
       .split(',')
       .map((e) => e.trim().toLowerCase())
