@@ -109,7 +109,7 @@ export default {
     ios: {
       supportsTablet: false,
       bundleIdentifier: 'com.quilax.ios',
-      buildNumber: '1',
+      buildNumber: '2',
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
         UIBackgroundModes: ['remote-notification'],
@@ -185,7 +185,7 @@ export default {
     },
     android: {
       package: 'com.quilax.app',
-      versionCode: 1,
+      versionCode: 2,
       // Keep register/DOB+CTA above the soft keyboard on Android
       softwareKeyboardLayoutMode: 'resize',
       // Preview/dev: allow http://LAN API. Production builds should use HTTPS.
