@@ -78,16 +78,16 @@ export default {
         'expo-image-picker',
         {
           photosPermission:
-            'Quilax necesita acceso a tus fotos para el perfil, documentos de identidad y portadas de quizzes.',
+            'Quilax accede a tus fotos para el perfil, portadas de quizzes y, si verificas identidad para retiros, para el documento.',
           cameraPermission:
-            'Quilax necesita la cámara para el escaneo facial de verificación y fotos de perfil.',
+            'Quilax usa la cámara para tu foto de perfil y, cuando verificas tu identidad para retirar fondos, para la selfie de verificación.',
         },
       ],
       [
         'expo-camera',
         {
           cameraPermission:
-            'Quilax usa la cámara para la verificación de identidad (selfie / prueba de vida).',
+            'Quilax usa la cámara para tu foto de perfil y, cuando verificas tu identidad para retirar fondos, para la selfie de verificación.',
           microphonePermission: false,
           recordAudioAndroid: false,
         },
