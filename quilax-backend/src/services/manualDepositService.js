@@ -170,6 +170,7 @@ export async function confirmManualDeposit(depositId, adminId, adminNotes) {
       {
         type: "BANK_TO_CREDITS",
         currency: row.currency || "EUR",
+        withdrawable: true,
       },
       tx,
     );

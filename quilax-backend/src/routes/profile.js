@@ -170,6 +170,7 @@ router.get('/me', auth, async (req, res) => {
         bio: true,
         profilePhoto: true,
         balance: true,
+        withdrawableBalance: true,
         points: true,
         currency: true,
         country: true,
@@ -1452,7 +1453,7 @@ router.post('/security/2fa/disable', auth, async (req, res) => {
   }
 });
 
-// Eliminar cuenta
+// Eliminar cuenta (Apple 5.1.1(v): anonymize — keep quiz FKs, scrub PII)
 router.delete('/account', auth, async (req, res) => {
   try {
     const userId = req.user.id;
@@ -1462,21 +1463,24 @@ router.delete('/account', auth, async (req, res) => {
       return res.status(400).json({ error: 'Contraseña requerida para eliminar cuenta' });
     }
 
-    // Verificar contraseña
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: { password: true }
     });
+
+    if (!user?.password) {
+      return res.status(400).json({ error: 'Contraseña incorrecta' });
+    }
 
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
       return res.status(400).json({ error: 'Contraseña incorrecta' });
     }
 
-    // Eliminar usuario (cascade eliminará todas las relaciones)
-    await prisma.user.delete({
-      where: { id: userId }
-    });
+    const { anonymizeAndCloseAccount } = await import(
+      '../services/accountDeletionService.js'
+    );
+    await anonymizeAndCloseAccount(userId);
 
     res.json({
       success: true,
@@ -1484,7 +1488,9 @@ router.delete('/account', auth, async (req, res) => {
     });
   } catch (error) {
     console.error('Error deleting account:', error);
-    res.status(500).json({ error: 'Error al eliminar cuenta' });
+    res.status(error.status || 500).json({
+      error: error.message || 'Error al eliminar cuenta',
+    });
   }
 });
 

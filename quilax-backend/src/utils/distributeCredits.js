@@ -66,9 +66,8 @@ export async function distributeQuizCreditsLegacy(quizRunId) {
           await tx.user.update({
             where: { id: participant.userId },
             data: {
-              balance: { // Usar balance en lugar de credits
-                increment: rule.creditsPerWinner,
-              },
+              balance: { increment: rule.creditsPerWinner },
+              withdrawableBalance: { increment: rule.creditsPerWinner },
             },
           });
 
@@ -91,9 +90,8 @@ export async function distributeQuizCreditsLegacy(quizRunId) {
         await tx.user.update({
           where: { id: run.quiz.creatorId },
           data: {
-            balance: {
-              increment: rule.creditsPerWinner,
-            },
+            balance: { increment: rule.creditsPerWinner },
+            withdrawableBalance: { increment: rule.creditsPerWinner },
           },
         });
 

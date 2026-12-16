@@ -235,7 +235,8 @@ async function handlePaymentSuccess(paymentIntent) {
     await tx.user.update({
       where: { id: userIdNum },
       data: {
-        balance: { increment: creditsToAdd }
+        balance: { increment: creditsToAdd },
+        withdrawableBalance: { increment: creditsToAdd },
       }
     });
 

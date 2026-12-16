@@ -618,7 +618,7 @@
         },
         {
           "q": "¿Dónde deposito dinero?",
-          "a": "En iOS: compra créditos en la app (App Store). También puedes depositar por transferencia IBAN en Gestión (web). No usamos tarjeta en la app."
+          "a": "En iOS: compra créditos solo con In-App Purchase (App Store) dentro de la app. Los depósitos por transferencia IBAN están en la web de Gestión abierta en el navegador (no desde la app iOS). Los créditos comprados con App Store no se pueden retirar; sí los de depósito bancario y premios."
         },
         {
           "q": "¿Por qué me piden DNI y selfie?",
@@ -1335,15 +1335,17 @@
     "howItWorksTitle": "Cómo funciona",
     "howItWorksStep1": "1. Compra créditos aquí con App Store (pago Apple).",
     "howItWorksStep2": "2. Úsalos para unirte a quizzes en vivo (1 crédito = 1 entrada).",
-    "howItWorksStep3": "3. Retiros y depósitos por IBAN se hacen en Gestión (web), no en la tienda.",
-    "description": "En iOS compras créditos en App Store. En Gestión añades o retiras con IBAN — ingresos y pagos suelen llegar en 1–3 días laborables.",
+    "howItWorksStep3": "3. Retiros SEPA en Gestión (web). Los créditos de App Store no se pueden retirar.",
+    "description": "En iOS compras créditos solo con App Store. Gestión desde la app es para retiros y cuenta — no para comprar créditos.",
     "openWeb": "Abrir Gestión (retiros / IBAN)",
+    "openWebIos": "Abrir Gestión (retiros y cuenta)",
     "openSameTab": "Abrir en esta pestaña",
-    "appOnlyHint": "Los retiros se gestionan en la web. Las compras de créditos van por la tienda de la app.",
+    "appOnlyHint": "En iOS: compra con App Store. Retiros en Gestión. Los créditos IAP no son retirables.",
     "openErrorTitle": "No se pudo abrir",
     "openErrorBody": "Inténtalo de nuevo en unos segundos. Si sigue fallando, cierra sesión y vuelve a entrar.",
     "openErrorHint": "",
-    "emptyBalanceHint": "Saldo a 0. Compra créditos aquí o deposita por transferencia en Gestión.",
+    "emptyBalanceHint": "Saldo a 0. Compra créditos aquí con App Store.",
+    "withdrawableLabel": "Retirable: {{n}} créditos",
     "buyCredits": "Comprar créditos",
     "buyCreditsHint": "Pago seguro con App Store / Google Play"
   },

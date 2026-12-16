@@ -182,7 +182,7 @@ export async function verifyAndCreditIap({
     await creditBalance(
       userId,
       credits,
-      { type: "BANK_TO_CREDITS", currency: "EUR" },
+      { type: "IAP_CREDITS", currency: "EUR", withdrawable: false },
       tx,
     );
 

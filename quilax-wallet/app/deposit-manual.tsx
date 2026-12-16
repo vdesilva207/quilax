@@ -8,11 +8,12 @@ import {
   Pressable,
   Platform,
 } from 'react-native';
-import { useRouter, useFocusEffect } from 'expo-router';
+import { Redirect, useRouter, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { WalletShell, PrimaryButton, SecondaryButton } from '@/components/WalletShell';
 import { apiFetch, getToken } from '@/lib/api';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
+import { isFromIosApp } from '@/lib/iosAppSession';
 
 async function copyToClipboard(value: string) {
   if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
@@ -52,6 +53,7 @@ type DepositResult = {
 export default function DepositManualScreen() {
   const router = useRouter();
   const { t } = useTranslation();
+  const fromIos = isFromIosApp();
   const [amount, setAmount] = useState('10');
   const [loading, setLoading] = useState(true);
   const [configured, setConfigured] = useState(false);
@@ -62,6 +64,7 @@ export default function DepositManualScreen() {
   const [pending, setPending] = useState<any[]>([]);
 
   const load = useCallback(async () => {
+    if (fromIos) return;
     const token = await getToken();
     if (!token) {
       router.replace('/login');
@@ -83,7 +86,7 @@ export default function DepositManualScreen() {
     } finally {
       setLoading(false);
     }
-  }, [router, t]);
+  }, [router, t, fromIos]);
 
   useEffect(() => {
     void load();
@@ -94,6 +97,11 @@ export default function DepositManualScreen() {
       void load();
     }, [load]),
   );
+
+  // App Store 3.1.1 — no IBAN deposit UI when opened from iOS app
+  if (fromIos) {
+    return <Redirect href="/" />;
+  }
 
   const copy = async (label: string, value: string) => {
     try {

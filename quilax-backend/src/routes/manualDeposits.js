@@ -1,6 +1,7 @@
 import express from "express";
 import { auth } from "../middleware/auth.js";
 import { requireMoneyEligibility } from "../middleware/moneyEligibility.js";
+import { detectClientPlatform } from "../middleware/platform.js";
 import {
   createManualDeposit,
   listMyManualDeposits,
@@ -9,6 +10,20 @@ import {
 } from "../services/manualDepositService.js";
 
 const router = express.Router();
+
+/** App Store 3.1.1: no selling credits outside IAP from the iOS app session. */
+function rejectIosAppDeposit(req, res, next) {
+  const fromIosHeader = String(req.headers["x-quilax-from-ios"] || "") === "1";
+  const platform = detectClientPlatform(req);
+  if (fromIosHeader || platform === "ios") {
+    return res.status(403).json({
+      error:
+        "En iOS los créditos se compran solo con In-App Purchase en la app. Los depósitos por transferencia están disponibles en la web (navegador), no desde la app iOS.",
+      code: "IOS_IAP_ONLY",
+    });
+  }
+  return next();
+}
 
 router.get("/bank-info", auth, (req, res) => {
   res.json(getManualDepositBankPublic());
@@ -26,6 +41,7 @@ router.get("/my", auth, async (req, res) => {
 router.post(
   "/create",
   auth,
+  rejectIosAppDeposit,
   requireMoneyEligibility("DEPOSIT"),
   async (req, res) => {
     try {

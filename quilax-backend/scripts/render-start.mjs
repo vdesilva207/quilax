@@ -17,7 +17,21 @@ async function ensureCriticalColumns() {
     await prisma.$executeRawUnsafe(
       `ALTER TABLE "SystemSettings" ADD COLUMN IF NOT EXISTS "prizeConfig" JSONB`
     );
-    console.log('[render-start] SystemSettings columns OK');
+    // App Store 5.3.3 — IAP credits must not be withdrawable
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "withdrawableBalance" INTEGER NOT NULL DEFAULT 0`
+    );
+    try {
+      await prisma.$executeRawUnsafe(
+        `ALTER TYPE "TransactionType" ADD VALUE IF NOT EXISTS 'IAP_CREDITS'`
+      );
+    } catch (enumErr) {
+      console.warn(
+        '[render-start] IAP_CREDITS enum:',
+        enumErr?.message || enumErr,
+      );
+    }
+    console.log('[render-start] SystemSettings + withdrawableBalance columns OK');
   } catch (err) {
     console.error('[render-start] ensureCriticalColumns:', err?.message || err);
   } finally {

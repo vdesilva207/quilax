@@ -25,7 +25,9 @@ export default function WalletGateScreen() {
   const [loading, setLoading] = useState(false);
   const [openError, setOpenError] = useState('');
   const balance = Number(user?.balance ?? 0) || 0;
+  const withdrawable = Number(user?.withdrawableBalance ?? 0) || 0;
   const isNative = Platform.OS === 'ios' || Platform.OS === 'android';
+  const isIos = Platform.OS === 'ios';
 
   useFocusEffect(
     useCallback(() => {
@@ -82,6 +84,11 @@ export default function WalletGateScreen() {
         <AppCard>
           <Text style={styles.balance}>{balance}</Text>
           <Text style={styles.balanceUnit}>{t('wallet.creditsUnit')}</Text>
+          {withdrawable < balance ? (
+            <Text style={styles.emptyBalance}>
+              {t('wallet.withdrawableLabel', { n: withdrawable })}
+            </Text>
+          ) : null}
           {balance <= 0 ? (
             <Text style={styles.emptyBalance}>{t('wallet.emptyBalanceHint')}</Text>
           ) : null}
@@ -136,7 +143,11 @@ export default function WalletGateScreen() {
                 <ActivityIndicator color={Colors.light.primary} />
               ) : (
                 <Text style={styles.ctaOutlineText}>
-                  {openError ? t('common.retry') : t('wallet.openWeb')}
+                  {openError
+                    ? t('common.retry')
+                    : isIos
+                      ? t('wallet.openWebIos')
+                      : t('wallet.openWeb')}
                 </Text>
               )}
             </View>

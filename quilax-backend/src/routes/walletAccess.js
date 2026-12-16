@@ -23,6 +23,7 @@ router.get("/status", async (req, res) => {
           fullName: true,
           username: true,
           balance: true,
+          withdrawableBalance: true,
           currency: true,
           isOver18: true,
           isBankVerified: true,
@@ -41,14 +42,30 @@ router.get("/status", async (req, res) => {
     const hasConnect = !!user.stripeConnectAccountId;
     const hasBankAccount = !!user.bankAccountIban || hasConnect;
 
+    // App Store 3.1.1: iOS app SSO sessions cannot buy credits via Gestión.
+    const fromIosApp =
+      String(req.headers["x-quilax-from-ios"] || "") === "1" ||
+      req.clientPlatform === "ios";
+    const canDeposit = fromIosApp
+      ? false
+      : depositCheck.allowed;
+    const depositReason = fromIosApp
+      ? "En iOS compra créditos con In-App Purchase en la app."
+      : depositCheck.reason;
+
     res.json({
       success: true,
       balance: user.balance,
+      withdrawableBalance: user.withdrawableBalance ?? 0,
       currency: user.currency,
+      fromIosApp,
       eligibility: {
-        canDeposit: depositCheck.allowed,
+        canDeposit,
         canWithdraw: withdrawCheck.allowed,
-        reasons: [depositCheck, withdrawCheck].filter((c) => !c.allowed).map((c) => c.reason),
+        reasons: [
+          ...(canDeposit ? [] : [depositReason].filter(Boolean)),
+          ...(withdrawCheck.allowed ? [] : [withdrawCheck.reason].filter(Boolean)),
+        ],
       },
       verification: {
         isOver18: user.isOver18,
@@ -118,6 +135,7 @@ router.post("/verify-session", async (req, res) => {
       success: true,
       valid: true,
       balance: balance.balance,
+      withdrawableBalance: balance.withdrawableBalance ?? 0,
       currency: balance.currency,
       canWithdraw: withdrawCheck.allowed,
     });

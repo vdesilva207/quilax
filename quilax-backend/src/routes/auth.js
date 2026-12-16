@@ -24,6 +24,7 @@ router.get("/me", auth, (req, res) => {
       role: req.user.role,
       points: req.user.points,
       balance: req.user.balance,
+      withdrawableBalance: req.user.withdrawableBalance ?? 0,
       currency: req.user.currency,
       emailVerified: req.user.emailVerified,
       createdAt: req.user.createdAt,

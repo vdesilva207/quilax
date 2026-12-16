@@ -1,6 +1,7 @@
 import prisma from "../lib/prisma.js";
 import redis from "../lib/redis.js";
 import { getIO } from "../socket.js";
+import { debitBalance } from "./balanceService.js";
 
 const ENTRY_COST = 1;
 
@@ -133,30 +134,19 @@ export async function optimizedJoinQuiz(quizRunId, userId) {
         },
       });
 
-      // Descontar crédito del usuario
-      await tx.user.update({
-        where: { id: userId },
-        data: {
-          balance: { decrement: ENTRY_COST },
-        },
-      });
+      // Descontar crédito (play-first: IAP antes que retirable)
+      await debitBalance(
+        userId,
+        ENTRY_COST,
+        { type: "QUIZ_ENTRY", currency: "CREDITS", quizId: run.quizId },
+        tx,
+      );
 
       // Actualizar prize pool del quiz run
       await tx.quizRun.update({
         where: { id: quizRunId },
         data: {
           totalPrizeCredits: { increment: ENTRY_COST },
-        },
-      });
-
-      // Registrar transacción
-      await tx.transaction.create({
-        data: {
-          userId,
-          quizId: run.quizId,
-          type: "QUIZ_ENTRY",
-          amount: ENTRY_COST,
-          currency: "CREDITS",
         },
       });
 

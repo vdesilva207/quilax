@@ -64,7 +64,10 @@ export async function distributePrizes(quizRunId) {
 
       await tx.user.update({
         where: { id: winner.userId },
-        data: { balance: { increment: winner.creditsWon } },
+        data: {
+          balance: { increment: winner.creditsWon },
+          withdrawableBalance: { increment: winner.creditsWon },
+        },
       });
 
       await tx.transaction.create({
@@ -87,7 +90,10 @@ export async function distributePrizes(quizRunId) {
     if (distribution.creatorPrize > 0 && creatorId) {
       await tx.user.update({
         where: { id: creatorId },
-        data: { balance: { increment: distribution.creatorPrize } },
+        data: {
+          balance: { increment: distribution.creatorPrize },
+          withdrawableBalance: { increment: distribution.creatorPrize },
+        },
       });
       await tx.transaction.create({
         data: {

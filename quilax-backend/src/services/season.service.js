@@ -213,6 +213,7 @@ export async function closeSeason(seasonId) {
         where: { id: winner.userId },
         data: {
           balance: { increment: winner.creditsAwarded },
+          withdrawableBalance: { increment: winner.creditsAwarded },
         },
       });
 

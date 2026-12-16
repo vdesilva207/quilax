@@ -11,6 +11,7 @@ import {
   buildEarlyJoinPreview,
 } from "../constants/earlyJoinBonus.js";
 import { isJoinStartQuiz } from "../services/softlaunchSeedService.js";
+import { debitBalance } from "../services/balanceService.js";
 
 const router = express.Router();
 const ENTRY_COST = 1;
@@ -60,23 +61,14 @@ router.post("/enroll/:quizId", auth, requireMoneyEligibility("QUIZ_ENTRY"), asyn
             data: { quizId, userId },
           });
 
-          const updatedUser = await tx.user.update({
-            where: { id: userId },
-            data: { balance: { decrement: ENTRY_COST } },
-            select: { balance: true },
-          });
+          const updated = await debitBalance(
+            userId,
+            ENTRY_COST,
+            { type: "QUIZ_ENTRY", currency: "CREDIT", quizId },
+            tx,
+          );
 
-          await tx.transaction.create({
-            data: {
-              userId,
-              quizId,
-              type: "QUIZ_ENTRY",
-              amount: ENTRY_COST,
-              currency: "CREDIT",
-            },
-          });
-
-          return { enrollment: created, balance: updatedUser.balance };
+          return { enrollment: created, balance: updated.balance };
         },
         { maxWait: 15_000, timeout: 20_000 }
       );
@@ -473,22 +465,16 @@ router.post("/:quizRunId/join", auth, async (req, res) => {
           // Enroll already charged ENTRY_COST — do not debit again.
           // Still credit the prize pool once when the participant joins.
           if (!alreadyPaid) {
-            await tx.user.update({
-              where: { id: user.id },
-              data: {
-                balance: { decrement: ENTRY_COST },
-              },
-            });
-
-            await tx.transaction.create({
-              data: {
-                userId: user.id,
-                quizId: run.quizId,
-                amount: ENTRY_COST,
-                currency: "CREDIT",
+            await debitBalance(
+              user.id,
+              ENTRY_COST,
+              {
                 type: "QUIZ_ENTRY",
+                currency: "CREDIT",
+                quizId: run.quizId,
               },
-            });
+              tx,
+            );
 
             await tx.quizEnrollment.create({
               data: { quizId: run.quizId, userId: user.id },

@@ -11,6 +11,13 @@ const TOKEN_KEY = 'quilax_session_token';
 export const APP_SESSION_KEY = 'quilax_wallet_app_session';
 export const RECOVERY_SESSION_KEY = 'quilax_wallet_recovery_session';
 
+export {
+  IOS_APP_SESSION_KEY,
+  markIosAppSession,
+  clearIosAppSession,
+  isFromIosApp,
+} from '@/lib/iosAppSession';
+
 function readTokenFromUrl(): string | null {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
   try {

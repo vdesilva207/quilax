@@ -80,7 +80,10 @@ async function processScheduledWithdraws() {
           await prisma.$transaction(async (tx) => {
             await tx.user.update({
               where: { id: withdraw.userId },
-              data: { balance: { increment: withdraw.amount } }
+              data: {
+                balance: { increment: withdraw.amount },
+                withdrawableBalance: { increment: withdraw.amount },
+              },
             });
 
             await tx.transaction.create({
@@ -128,7 +131,10 @@ async function processScheduledWithdraws() {
       await prisma.$transaction(async (tx) => {
         await tx.user.update({
           where: { id: withdraw.userId },
-          data: { balance: { increment: withdraw.amount } }
+          data: {
+            balance: { increment: withdraw.amount },
+            withdrawableBalance: { increment: withdraw.amount },
+          },
         });
 
         await tx.transaction.create({

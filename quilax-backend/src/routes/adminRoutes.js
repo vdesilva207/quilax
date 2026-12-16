@@ -1561,7 +1561,10 @@ router.post("/refunds/:withdrawId/process", async (req, res) => {
         }),
         prisma.user.update({
           where: { id: withdraw.userId },
-          data: { balance: { increment: withdraw.amount } }
+          data: {
+            balance: { increment: withdraw.amount },
+            withdrawableBalance: { increment: withdraw.amount },
+          },
         })
       ]);
     } else if (action === "reject") {

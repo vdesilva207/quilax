@@ -618,7 +618,7 @@
         },
         {
           "q": "Where do I deposit money?",
-          "a": "Only on the Wallet website. The mobile app doesn't process cards: this is intentional for security."
+          "a": "On iOS: buy credits only with In-App Purchase (App Store) inside the app. Bank IBAN deposits are on the Wallet website in a browser (not from the iOS app). App Store credits cannot be withdrawn; bank deposits and prizes can."
         },
         {
           "q": "Why do you ask for my ID and a selfie?",
@@ -1335,15 +1335,17 @@
     "howItWorksTitle": "How it works",
     "howItWorksStep1": "1. Buy credits here with the App Store (Apple payment).",
     "howItWorksStep2": "2. Use them to join live quizzes (1 credit = 1 entry).",
-    "howItWorksStep3": "3. IBAN deposits/withdrawals happen in Wallet (web), not the store.",
-    "description": "On iOS, buy credits in the App Store. On Wallet web, add or withdraw with IBAN — deposits and payouts usually land in 1–3 business days.",
+    "howItWorksStep3": "3. SEPA withdrawals in Wallet (web). App Store credits cannot be withdrawn.",
+    "description": "On iOS, buy credits only via the App Store. Opening Wallet from the app is for withdrawals and account — not for buying credits.",
     "openWeb": "Open Wallet (withdrawals / IBAN)",
+    "openWebIos": "Open Wallet (withdrawals & account)",
     "openSameTab": "Open in this tab",
-    "appOnlyHint": "Withdrawals are handled on the web. Credit purchases go through the app store.",
+    "appOnlyHint": "On iOS: buy via App Store. Withdraw in Wallet. IAP credits are not withdrawable.",
     "openErrorTitle": "Couldn't open",
     "openErrorBody": "Try again in a few seconds. If it keeps failing, sign out and sign back in.",
     "openErrorHint": "",
-    "emptyBalanceHint": "Balance is 0. Buy credits here or deposit by transfer in Wallet.",
+    "emptyBalanceHint": "Balance is 0. Buy credits here with the App Store.",
+    "withdrawableLabel": "Withdrawable: {{n}} credits",
     "buyCredits": "Buy credits",
     "buyCreditsHint": "Secure payment via App Store / Google Play"
   },

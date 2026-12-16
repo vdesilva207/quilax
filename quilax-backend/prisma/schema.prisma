@@ -14,6 +14,8 @@ model User {
   role                  Role                 @default(USER)
   points                Int                  @default(0)
   balance               Int                  @default(0)
+  /// Credits eligible for SEPA cash-out (bank deposits + prizes). IAP never increases this.
+  withdrawableBalance   Int                  @default(0)
   currency              String               @default("EUR")
   createdAt             DateTime             @default(now())
   quizSubmittedAt       DateTime?            // Cuándo envió el último quiz a revisión
@@ -630,6 +632,7 @@ enum TransactionType {
   PLATFORM_FEE
   WITHDRAW
   BANK_TO_CREDITS
+  IAP_CREDITS
   ENROLLMENT_REFUND
 }
 

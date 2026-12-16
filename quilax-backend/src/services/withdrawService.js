@@ -28,6 +28,7 @@ export async function createWithdrawRequest(userId, amount, ipAddress = null) {
       where: { id: userId },
       select: {
         balance: true,
+        withdrawableBalance: true,
         bankAccountIban: true,
         bankAccountName: true,
         bankAccountBic: true,
@@ -71,6 +72,11 @@ export async function createWithdrawRequest(userId, amount, ipAddress = null) {
 
     if (user.balance < amount) {
       throw new Error('Saldo insuficiente');
+    }
+    if ((user.withdrawableBalance ?? 0) < amount) {
+      throw new Error(
+        'Saldo retirable insuficiente. Los créditos comprados in-app no se pueden retirar.',
+      );
     }
 
     if (amount < MIN_WITHDRAW_AMOUNT) {
@@ -119,10 +125,13 @@ export async function createWithdrawRequest(userId, amount, ipAddress = null) {
 
     // Crear solicitud de retiro
     const { withdraw, transactionId } = await prisma.$transaction(async (tx) => {
-      // Descontar saldo del usuario
+      // Descontar saldo retirable del usuario
       await tx.user.update({
         where: { id: userId },
-        data: { balance: { decrement: amount } }
+        data: {
+          balance: { decrement: amount },
+          withdrawableBalance: { decrement: amount },
+        },
       });
 
       // Registrar transacción
@@ -186,11 +195,14 @@ export async function createWithdrawRequest(userId, amount, ipAddress = null) {
           }
         });
 
-        // Devolver saldo al usuario
+        // Devolver saldo retirable al usuario
         await prisma.$transaction(async (tx) => {
           await tx.user.update({
             where: { id: userId },
-            data: { balance: { increment: amount } }
+            data: {
+              balance: { increment: amount },
+              withdrawableBalance: { increment: amount },
+            },
           });
 
           await tx.transaction.create({
@@ -280,10 +292,13 @@ async function createFractionatedWithdraws(userId, totalAmount, maxPerTransactio
   const now = new Date();
 
   await prisma.$transaction(async (tx) => {
-    // Descontar saldo total del usuario
+    // Descontar saldo retirable total del usuario
     await tx.user.update({
       where: { id: userId },
-      data: { balance: { decrement: totalAmount } }
+      data: {
+        balance: { decrement: totalAmount },
+        withdrawableBalance: { decrement: totalAmount },
+      },
     });
 
     // Registrar transacción total
@@ -354,11 +369,14 @@ async function createFractionatedWithdraws(userId, totalAmount, maxPerTransactio
       }
     });
 
-    // Devolver saldo al usuario
+    // Devolver saldo retirable al usuario
     await prisma.$transaction(async (tx) => {
       await tx.user.update({
         where: { id: userId },
-        data: { balance: { increment: totalAmount } }
+        data: {
+          balance: { increment: totalAmount },
+          withdrawableBalance: { increment: totalAmount },
+        },
       });
 
       await tx.transaction.create({
@@ -490,18 +508,22 @@ export async function processWithdrawRequest(withdrawId) {
       }
     });
 
-    // Devolver saldo al usuario
+    // Devolver saldo retirable al usuario
+    const failedWithdraw = await prisma.withdraw.findUnique({ where: { id: withdrawId } });
     await prisma.$transaction(async (tx) => {
       await tx.user.update({
-        where: { id: (await prisma.withdraw.findUnique({ where: { id: withdrawId } })).userId },
-        data: { balance: { increment: (await prisma.withdraw.findUnique({ where: { id: withdrawId } })).amount } }
+        where: { id: failedWithdraw.userId },
+        data: {
+          balance: { increment: failedWithdraw.amount },
+          withdrawableBalance: { increment: failedWithdraw.amount },
+        },
       });
 
       await tx.transaction.create({
         data: {
-          userId: (await prisma.withdraw.findUnique({ where: { id: withdrawId } })).userId,
+          userId: failedWithdraw.userId,
           type: 'WITHDRAW',
-          amount: (await prisma.withdraw.findUnique({ where: { id: withdrawId } })).amount,
+          amount: failedWithdraw.amount,
           currency: 'EUR'
         }
       });
@@ -617,6 +639,7 @@ export async function createManualWithdrawRequest(
     where: { id: Number(userId) },
     select: {
       balance: true,
+      withdrawableBalance: true,
       bankAccountIban: true,
       bankAccountName: true,
       isOver18: true,
@@ -652,6 +675,11 @@ export async function createManualWithdrawRequest(
       .slice(0, 120) || "Titular";
 
   if (user.balance < amountNum) throw new Error("Saldo insuficiente");
+  if ((user.withdrawableBalance ?? 0) < amountNum) {
+    throw new Error(
+      "Saldo retirable insuficiente. Los créditos comprados in-app no se pueden retirar.",
+    );
+  }
 
   const existingWithdraw = await prisma.withdraw.findFirst({
     where: {
@@ -671,6 +699,7 @@ export async function createManualWithdrawRequest(
       where: { id: Number(userId) },
       data: {
         balance: { decrement: amountNum },
+        withdrawableBalance: { decrement: amountNum },
         bankAccountIban: rawIban,
         bankAccountName: name,
       },
@@ -790,11 +819,14 @@ export async function updateWithdrawStatus(withdrawId, status, reason = null) {
         }
       });
 
-      // Devolver saldo al usuario
+      // Devolver saldo retirable al usuario
       await prisma.$transaction(async (tx) => {
         await tx.user.update({
           where: { id: withdraw.userId },
-          data: { balance: { increment: withdraw.amount } }
+          data: {
+            balance: { increment: withdraw.amount },
+            withdrawableBalance: { increment: withdraw.amount },
+          },
         });
 
         await tx.transaction.create({

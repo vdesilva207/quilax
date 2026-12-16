@@ -1,11 +1,13 @@
+import { Platform } from 'react-native';
 import { API_BASE_URL, WALLET_APP_URL } from '@/lib/api';
 
 /**
  * URL de Gestión con token SSO.
  * Usamos /sso?token= (ruta dedicada) para no perder el token al hidratar Expo Router.
  * `lang` hereda el idioma de la app (sin selector en la wallet).
+ * En iOS añade source=ios para que Gestión sea withdraw-only (App Store 3.1.1).
  */
-export function getWalletAppUrl(token, lang) {
+export function getWalletAppUrl(token, lang, options = {}) {
   let base = String(WALLET_APP_URL || '').replace(/\/$/, '');
 
   try {
@@ -36,5 +38,11 @@ export function getWalletAppUrl(token, lang) {
   params.set('token', String(token));
   const lng = lang ? String(lang).toLowerCase().slice(0, 2) : '';
   if (lng) params.set('lang', lng);
+
+  const source =
+    options?.source ||
+    (Platform.OS === 'ios' ? 'ios' : null);
+  if (source) params.set('source', String(source));
+
   return `${base}/sso?${params.toString()}`;
 }

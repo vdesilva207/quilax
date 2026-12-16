@@ -2,6 +2,7 @@ import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import i18n from '@/i18n';
 import { getToken, saveToken, clearToken } from './secureStorage';
+import { isFromIosApp } from '@/lib/iosAppSession';
 
 const extra = Constants.expoConfig?.extra || {};
 
@@ -49,9 +50,11 @@ export class ApiError extends Error {
 
 export async function apiFetch(path: string, options: ApiOptions = {}) {
   const { auth = true, headers, signal, ...rest } = options;
+  const fromIos = isFromIosApp();
   const finalHeaders: Record<string, string> = {
     'Content-Type': 'application/json',
-    'X-Client-Platform': 'wallet',
+    'X-Client-Platform': fromIos ? 'ios' : 'wallet',
+    ...(fromIos ? { 'X-Quilax-From-Ios': '1' } : {}),
     ...(headers as Record<string, string>),
   };
 

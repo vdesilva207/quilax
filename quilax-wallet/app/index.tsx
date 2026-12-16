@@ -17,10 +17,13 @@ import {
   formatDateTime,
   getTxLabel,
 } from '@/constants/money';
+import { isFromIosApp } from '@/lib/iosAppSession';
 
 type WalletStatus = {
   balance: number;
+  withdrawableBalance?: number;
   currency: string;
+  fromIosApp?: boolean;
   eligibility?: {
     canDeposit?: boolean;
     canWithdraw?: boolean;
@@ -89,7 +92,9 @@ export default function WalletHome() {
 
       setStatus({
         balance: statusData.balance ?? 0,
+        withdrawableBalance: statusData.withdrawableBalance ?? 0,
         currency: statusData.currency || 'EUR',
+        fromIosApp: !!statusData.fromIosApp || isFromIosApp(),
         eligibility: statusData.eligibility,
         verification: statusData.verification,
         bankAccount: statusData.bankAccount,
@@ -142,18 +147,25 @@ export default function WalletHome() {
   }
 
   const balance = status?.balance ?? 0;
+  const withdrawable = status?.withdrawableBalance ?? 0;
   const currency = status?.currency || 'EUR';
+  const fromIos = !!status?.fromIosApp || isFromIosApp();
   const idVerified = !!status?.verification?.idVerified;
-  const canDeposit = status?.eligibility?.canDeposit !== false;
+  const canDeposit = !fromIos && status?.eligibility?.canDeposit !== false;
   const canWithdraw = status?.eligibility?.canWithdraw !== false;
 
   const goDeposit = () => {
     setLockHint(null);
-    if (!canDeposit) {
+    if (fromIos || !canDeposit) {
       setLockHint(
-        t('home.lockRequirements', {
-          action: t('home.actionAddCredits'),
-        }),
+        fromIos
+          ? t('home.iosIapOnly', {
+              defaultValue:
+                'En iOS compra créditos con In-App Purchase en la app Quilax.',
+            })
+          : t('home.lockRequirements', {
+              action: t('home.actionAddCredits'),
+            }),
       );
       return;
     }
@@ -186,6 +198,22 @@ export default function WalletHome() {
         <Text style={styles.balanceLabel}>{t('home.availableCredits')}</Text>
         <Text style={styles.balance}>{balance}</Text>
         <Text style={styles.fiat}>{creditsToFiat(balance, currency)}</Text>
+        {withdrawable < balance ? (
+          <Text style={styles.fiat}>
+            {t('home.withdrawableLabel', {
+              defaultValue: 'Retirable: {{n}}',
+              n: withdrawable,
+            })}
+          </Text>
+        ) : null}
+        {fromIos ? (
+          <Text style={styles.fiat}>
+            {t('home.iosWithdrawOnlyHint', {
+              defaultValue:
+                'Desde la app iOS: retiros y cuenta. Compra de créditos solo con IAP.',
+            })}
+          </Text>
+        ) : null}
       </View>
 
       <View style={styles.howBox}>
@@ -216,7 +244,9 @@ export default function WalletHome() {
       </View>
 
       <View style={styles.actions}>
-        <PrimaryButton label={t('home.addCredits')} onPress={goDeposit} />
+        {!fromIos ? (
+          <PrimaryButton label={t('home.addCredits')} onPress={goDeposit} />
+        ) : null}
         <PrimaryButton
           label={t('home.withdrawToBank')}
           onPress={goWithdraw}
