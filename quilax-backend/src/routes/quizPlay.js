@@ -84,14 +84,25 @@ router.post("/enroll/:quizId", auth, requireMoneyEligibility("QUIZ_ENTRY"), asyn
       balance = result.balance;
     }
 
-    // Soft-launch TF: join-start quizzes open lobby on first enroll (~90s countdown).
+    // Soft-launch TF: join-start quizzes open lobby on first *human* enroll (~90s).
+    // Demo softbots may pre-create a PRE_START run with a far phaseEndsAt — that must
+    // NOT skip the countdown when a real player enrolls.
     if (isJoinStartQuiz(quiz)) {
       let run = await prisma.quizRun.findFirst({
         where: { quizId, phase: { not: "FINISHED" } },
         orderBy: { createdAt: "desc" },
       });
 
-      if (!run || run.phase !== "PRE_START") {
+      const endsAtMs = run?.phaseEndsAt
+        ? new Date(run.phaseEndsAt).getTime()
+        : 0;
+      const lobbyIdleOrMissing =
+        !run ||
+        run.phase !== "PRE_START" ||
+        !endsAtMs ||
+        endsAtMs > Date.now() + JOIN_START_LOBBY_SECONDS * 1000 + 60_000;
+
+      if (lobbyIdleOrMissing) {
         const startsAt = new Date(Date.now() + JOIN_START_LOBBY_SECONDS * 1000);
         const existingSched = await prisma.quizSchedule.findFirst({
           where: { quizId },
@@ -107,7 +118,23 @@ router.post("/enroll/:quizId", auth, requireMoneyEligibility("QUIZ_ENTRY"), asyn
             data: { quizId, scheduledAt: startsAt, status: "RESERVED" },
           });
         }
-        run = await ensureActiveQuizRun(quizId, userId, { force: true });
+        if (run?.id && run.phase === "PRE_START") {
+          run = await prisma.quizRun.update({
+            where: { id: run.id },
+            data: {
+              phase: "PRE_START",
+              phaseStartedAt: new Date(),
+              phaseEndsAt: startsAt,
+            },
+          });
+          try {
+            await redis.set(`quizRun:${run.id}:phase`, "PRE_START");
+          } catch {
+            /* optional */
+          }
+        } else {
+          run = await ensureActiveQuizRun(quizId, userId, { force: true });
+        }
       }
 
       // Ensure the enrollee is also a participant so re-entry / play work.
