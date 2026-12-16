@@ -114,11 +114,11 @@ export default {
         ITSAppUsesNonExemptEncryption: false,
         UIBackgroundModes: ['remote-notification'],
         NSCameraUsageDescription:
-          'Quilax usa la cámara para verificación de identidad (selfie) y foto de perfil.',
+          'Quilax usa la cámara para tu foto de perfil y, cuando verificas tu identidad para retirar fondos, para la selfie de verificación.',
         NSPhotoLibraryUsageDescription:
-          'Quilax accede a tus fotos para perfil, documento de identidad y portadas de quizzes.',
+          'Quilax accede a tus fotos para el perfil, portadas de quizzes y, si verificas identidad para retiros, para el documento.',
         NSPhotoLibraryAddUsageDescription:
-          'Quilax puede guardar imágenes que elijas compartir desde la app.',
+          'Quilax puede guardar en tu carrete imágenes que elijas compartir desde la app.',
         // Preview/dev: allow HTTP to LAN backend (ATS blocks cleartext by default).
         ...(!isProd
           ? {

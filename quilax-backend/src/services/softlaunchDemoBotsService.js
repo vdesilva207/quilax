@@ -11,6 +11,7 @@ import {
   DEFAULT_DEMO_SOFTBOT_COUNT,
   DEMO_SOFTBOT_PASSWORD,
   isDemoSoftbotEmail,
+  isLegacySoftbotUsername,
   softbotEmail,
   softbotUsername,
 } from '../utils/demoSoftbots.js';
@@ -78,7 +79,7 @@ async function ensureSoftbots(count) {
 
     let user = await prisma.user.findUnique({ where: { email } });
     if (!user) {
-      // Username may collide if a real user took softbotNNN — fall back.
+      // Username may collide — fall back with index suffix.
       try {
         user = await prisma.user.create({
           data: {
@@ -94,7 +95,7 @@ async function ensureSoftbots(count) {
               email,
               password: hash,
               ...data,
-              username: `${username}_${i}`,
+              username: `${username}${i}`,
             },
           });
         } else {
@@ -102,14 +103,33 @@ async function ensureSoftbots(count) {
         }
       }
     } else {
-      user = await prisma.user.update({
-        where: { id: user.id },
-        data: {
-          ...data,
-          password: hash,
-          username: user.username || username,
-        },
-      });
+      // Force rename away from softbot001-style handles for App Review.
+      const nextUsername = isLegacySoftbotUsername(user.username)
+        ? username
+        : (user.username || username);
+      try {
+        user = await prisma.user.update({
+          where: { id: user.id },
+          data: {
+            ...data,
+            password: hash,
+            username: nextUsername,
+          },
+        });
+      } catch (err) {
+        if (err?.code === 'P2002') {
+          user = await prisma.user.update({
+            where: { id: user.id },
+            data: {
+              ...data,
+              password: hash,
+              username: `${username}${i}`,
+            },
+          });
+        } else {
+          throw err;
+        }
+      }
     }
     users.push(user);
   }
