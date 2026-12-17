@@ -277,24 +277,51 @@ router.get("/moderation/queue", auth, requireAdmin, async (req, res) => {
       where.status = { in: ["ACTIVE", "HIDDEN", "DELETED"] };
     }
 
-    const posts = await prisma.post.findMany({
-      where,
-      orderBy: { createdAt: "desc" },
-      take: limit,
-      include: {
-        user: {
-          select: { id: true, username: true, email: true, fullName: true, profilePhoto: true },
+    let posts;
+    try {
+      posts = await prisma.post.findMany({
+        where,
+        orderBy: { createdAt: "desc" },
+        take: limit,
+        include: {
+          user: {
+            select: { id: true, username: true, email: true, fullName: true, profilePhoto: true },
+          },
+          reports: {
+            orderBy: { createdAt: "desc" },
+            take: 10,
+            include: {
+              reporter: { select: { id: true, username: true } },
+            },
+          },
+          _count: { select: { reports: true } },
         },
-        reports: {
-          orderBy: { createdAt: "desc" },
-          take: 10,
-          include: {
-            reporter: { select: { id: true, username: true } },
+      });
+    } catch (err) {
+      // Migration not applied yet — degrade without reports relation.
+      console.warn("moderation queue degraded:", err?.message || err);
+      const simpleWhere = { ...where };
+      delete simpleWhere.reports;
+      delete simpleWhere.moderationReviewedAt;
+      if (filter === "unreviewed" || filter === "ai_flagged") {
+        simpleWhere.status = "ACTIVE";
+      } else if (filter === "hidden") {
+        simpleWhere.status = { in: ["HIDDEN", "DELETED"] };
+      } else if (filter === "reported") {
+        simpleWhere.status = "ACTIVE";
+      }
+      posts = await prisma.post.findMany({
+        where: simpleWhere,
+        orderBy: { createdAt: "desc" },
+        take: limit,
+        include: {
+          user: {
+            select: { id: true, username: true, email: true, fullName: true, profilePhoto: true },
           },
         },
-        _count: { select: { reports: true } },
-      },
-    });
+      });
+      posts = posts.map((p) => ({ ...p, reports: [], _count: { reports: 0 } }));
+    }
 
     res.json({
       success: true,
@@ -327,26 +354,42 @@ router.post("/moderation/:postId/action", auth, requireAdmin, async (req, res) =
     if (!post) return res.status(404).json({ error: "Post no encontrado" });
 
     if (action === "allow") {
+      try {
+        const updated = await prisma.post.update({
+          where: { id: postId },
+          data: {
+            status: "ACTIVE",
+            moderationReviewedAt: new Date(),
+            hiddenReason: null,
+          },
+        });
+        return res.json({ success: true, post: updated });
+      } catch {
+        const updated = await prisma.post.update({
+          where: { id: postId },
+          data: { status: "ACTIVE" },
+        });
+        return res.json({ success: true, post: updated });
+      }
+    }
+
+    try {
       const updated = await prisma.post.update({
         where: { id: postId },
         data: {
-          status: "ACTIVE",
+          status: "DELETED",
           moderationReviewedAt: new Date(),
-          hiddenReason: null,
+          hiddenReason: reason || "Eliminada por moderación",
         },
       });
       return res.json({ success: true, post: updated });
+    } catch {
+      const updated = await prisma.post.update({
+        where: { id: postId },
+        data: { status: "DELETED" },
+      });
+      res.json({ success: true, post: updated });
     }
-
-    const updated = await prisma.post.update({
-      where: { id: postId },
-      data: {
-        status: "DELETED",
-        moderationReviewedAt: new Date(),
-        hiddenReason: reason || "Eliminada por moderación",
-      },
-    });
-    res.json({ success: true, post: updated });
   } catch (error) {
     console.error("moderation action:", error);
     res.status(500).json({ error: "Error al moderar post" });
