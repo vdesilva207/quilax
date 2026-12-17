@@ -47,6 +47,35 @@ const DEFAULT_QUESTIONS = [
 /** Curated live packs — product titles, not QA smoke labels. */
 const QUIZ_PACKS = [
   {
+    title: 'Prueba Dev · 90s',
+    category: 'Cultura',
+    credits: 1,
+    subtitle: 'Quiz de prueba para desarrolladores: lobby ~90s tras el primer join.',
+    questions: [
+      {
+        text: '¿Cuánto es 2 + 2?',
+        correct: '4',
+        wrong: ['3', '5', '22'],
+        readTime: 3,
+        answerTime: 8,
+      },
+      {
+        text: '¿Capital de España?',
+        correct: 'Madrid',
+        wrong: ['Barcelona', 'Sevilla', 'Valencia'],
+        readTime: 3,
+        answerTime: 8,
+      },
+      {
+        text: '¿Color del cielo en un día despejado?',
+        correct: 'Azul',
+        wrong: ['Verde', 'Rojo', 'Naranja'],
+        readTime: 3,
+        answerTime: 8,
+      },
+    ],
+  },
+  {
     title: 'Europa Express',
     category: 'Geografía',
     credits: 5,
@@ -469,3 +498,64 @@ export async function seedSoftlaunchQuizzes(opts = {}) {
     reason: smokeOnly ? 'upgraded_smoke_to_calendar' : undefined,
   };
 }
+
+/** Always keep one join-start smoke quiz available for developers (idempotent). */
+export async function ensureDevTestQuiz() {
+  const host = await ensureHostUser();
+  const title = 'Prueba Dev · 90s';
+  const existing = await prisma.quiz.findFirst({
+    where: { title, tips: 'join-start', status: 'PUBLISHED' },
+    select: { id: true, title: true },
+  });
+  if (existing) {
+    return { created: false, id: existing.id, title: existing.title };
+  }
+  const scheduledAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+  const quiz = await prisma.quiz.create({
+    data: {
+      title,
+      status: 'PUBLISHED',
+      difficulty: 1,
+      credits: 1,
+      creatorId: host.id,
+      category: 'Cultura',
+      language: 'es',
+      tips: 'join-start',
+      description: 'Quiz de prueba para desarrolladores: lobby ~90s tras el primer join. [join-start]',
+      schedules: { create: { scheduledAt, status: 'RESERVED' } },
+      rewardRules: {
+        create: [
+          { type: 'POSITION', positionFrom: 1, positionTo: 1, percent: 100 },
+        ],
+      },
+      questions: {
+        create: questionCreates([
+          {
+            text: '¿Cuánto es 2 + 2?',
+            correct: '4',
+            wrong: ['3', '5', '22'],
+            readTime: 3,
+            answerTime: 8,
+          },
+          {
+            text: '¿Capital de España?',
+            correct: 'Madrid',
+            wrong: ['Barcelona', 'Sevilla', 'Valencia'],
+            readTime: 3,
+            answerTime: 8,
+          },
+          {
+            text: 'Color del cielo despejado?',
+            correct: 'Azul',
+            wrong: ['Verde', 'Rojo', 'Naranja'],
+            readTime: 3,
+            answerTime: 8,
+          },
+        ]),
+      },
+    },
+    select: { id: true, title: true },
+  });
+  return { created: true, id: quiz.id, title: quiz.title };
+}
+

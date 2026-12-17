@@ -22,15 +22,37 @@ Body: { force?: boolean }
 */
 router.post("/softlaunch/seed-quizzes", async (req, res) => {
   try {
-    const { seedSoftlaunchQuizzes } = await import(
+    const { seedSoftlaunchQuizzes, ensureDevTestQuiz } = await import(
       "../services/softlaunchSeedService.js"
     );
     const force = !!req.body?.force;
     const result = await seedSoftlaunchQuizzes({ force });
-    res.json({ success: true, ...result });
+    const smoke = await ensureDevTestQuiz().catch((err) => ({
+      error: err?.message || String(err),
+    }));
+    res.json({ success: true, ...result, smoke });
   } catch (error) {
     console.error("softlaunch seed:", error);
     res.status(500).json({ error: error?.message || "Seed failed" });
+  }
+});
+
+/*
+====================================
+SOFT-LAUNCH: ensure one developer join-start quiz (~90s after first join)
+POST /admin/softlaunch/ensure-dev-quiz
+====================================
+*/
+router.post("/softlaunch/ensure-dev-quiz", async (req, res) => {
+  try {
+    const { ensureDevTestQuiz } = await import(
+      "../services/softlaunchSeedService.js"
+    );
+    const result = await ensureDevTestQuiz();
+    res.json({ success: true, ...result });
+  } catch (error) {
+    console.error("ensure-dev-quiz:", error);
+    res.status(500).json({ error: error?.message || "Ensure failed" });
   }
 });
 

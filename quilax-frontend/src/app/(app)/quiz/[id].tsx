@@ -158,10 +158,15 @@ export default function QuizDetailScreen() {
     return formatQuizStart(startsAt, timeZone);
   }, [startsAt, timeZone]);
 
+  const isJoinStart =
+    quiz?.tips === 'join-start' ||
+    String(quiz?.tips || '').startsWith('join-start') ||
+    String(quiz?.description || '').includes('[join-start]');
+
   const countdown = useMemo(() => {
-    if (!startsAt) return null;
+    if (!startsAt || isJoinStart) return null;
     return getCountdown(startsAt, now);
-  }, [startsAt, now]);
+  }, [startsAt, now, isJoinStart]);
 
   const openJoinSheet = async () => {
     setJoinError(null);
@@ -413,7 +418,11 @@ export default function QuizDetailScreen() {
           </View>
           {!isPlayedOut ? <Text style={styles.langNote}>{t('quizLanguage.detailNote')}</Text> : null}
 
-          {startFmt ? (
+          {isJoinStart && !isPlayedOut ? (
+            <InfoBar>
+              <Text style={styles.info}>{t('quizDetail.joinStartHint')}</Text>
+            </InfoBar>
+          ) : startFmt ? (
             <View style={styles.startBox}>
               <View style={styles.startTextCol}>
                 <Text style={styles.startLine} numberOfLines={2}>

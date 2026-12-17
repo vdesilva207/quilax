@@ -17,16 +17,20 @@ async function processCountdowns() {
 
   const quizzes = await prisma.quiz.findMany({
     where: {
-      status: "SCHEDULED",
+      status: { in: ["SCHEDULED", "PUBLISHED"] },
       schedules: {
         some: {
           scheduledAt: { gt: now },
         },
       },
     },
-    include: {
-      enrollments: true,
-      schedules: true,
+    select: {
+      id: true,
+      title: true,
+      tips: true,
+      description: true,
+      enrollments: { select: { userId: true } },
+      schedules: { select: { scheduledAt: true }, orderBy: { scheduledAt: "asc" }, take: 1 },
     },
   });
 
@@ -35,6 +39,12 @@ async function processCountdowns() {
 
     const scheduledAt = quiz.schedules[0].scheduledAt;
     const startTime = new Date(scheduledAt).getTime();
+    const msUntil = startTime - now.getTime();
+    const isJoinStart =
+      quiz.tips === "join-start" ||
+      String(quiz.description || "").includes("[join-start]");
+    // Soft-launch placeholders (~weeks ahead) must not fire "2 días / 1 día" spam.
+    if (isJoinStart && msUntil > 3 * 60 * 60 * 1000) continue;
 
     for (const time of TIMES) {
       const triggerTime = startTime - time.ms;

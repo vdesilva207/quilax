@@ -938,7 +938,8 @@
       "title": "Confirmar",
       "subtitle": "1 crédito se descontará ahora",
       "quizFallback": "Quiz #{{id}}"
-    }
+    },
+    "joinStartHint": "Empieza ~90 segundos después de que el primer jugador se una. Ideal para probar el flujo completo."
   },
   "quizPlay": {
     "loadingEntry": "Entrando al quiz…",
@@ -1402,7 +1403,8 @@
     "Cultura": "Cultura",
     "Videojuegos": "Videojuegos",
     "Anime": "Anime",
-    "Cómics": "Cómics"
+    "Cómics": "Cómics",
+    "Entretenimiento": "Entretenimiento"
   },
   "report": {
     "titleQuiz": "Reportar quiz",

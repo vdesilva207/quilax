@@ -928,7 +928,8 @@
       "quizFallback": "Quiz #{{id}}"
     },
     "enterLiveButton": "Zur Partie",
-    "questionsCount": "{{n}} Fragen"
+    "questionsCount": "{{n}} Fragen",
+    "joinStartHint": "Startet ~90 Sekunden nachdem der erste Spieler beigetreten ist."
   },
   "quizPlay": {
     "loadingEntry": "Teilnahme am Quiz…",
@@ -1386,7 +1387,8 @@
     "Cultura": "Kultur",
     "Videojuegos": "Videospiele",
     "Anime": "Anime",
-    "Cómics": "Comics"
+    "Cómics": "Comics",
+    "Entretenimiento": "Unterhaltung"
   },
   "report": {
     "titleQuiz": "Quiz melden",

@@ -43,6 +43,8 @@ export default function EnrolledQuizGate() {
         const startsAt = item?.startsAt ? new Date(item.startsAt).getTime() : null;
         if (startsAt == null || Number.isNaN(startsAt)) continue;
         const msUntil = startsAt - now;
+        // Ignore far placeholder schedules (join-start soft-launch ~30d ahead).
+        if (msUntil > 6 * 60 * 60 * 1000) continue;
         if (msUntil <= LOBBY_WINDOW_MS + 30_000 && msUntil > -45_000) {
           nearLobby = true;
         }
@@ -104,7 +106,11 @@ export default function EnrolledQuizGate() {
       }, withJitter(base));
     };
 
-    void tick().then(schedule);
+    // Delay first poll so boot /home is not raced by this gate (cold-start timeouts).
+    timerRef.current = setTimeout(() => {
+      if (cancelled) return;
+      void tick().then(schedule);
+    }, 3500);
     return () => {
       cancelled = true;
       if (timerRef.current) clearTimeout(timerRef.current);

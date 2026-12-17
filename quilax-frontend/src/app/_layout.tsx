@@ -139,7 +139,7 @@ export default function RootLayout() {
                   screenOptions={{
                     headerShown: false,
                     animation: 'fade',
-                    animationDuration: 220,
+                    animationDuration: 280,
                     contentStyle: { backgroundColor: Colors.light.background },
                   }}
                 >

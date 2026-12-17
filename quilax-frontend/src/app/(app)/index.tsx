@@ -53,8 +53,14 @@ function splitCountdown(ms: number) {
 function formatShortCountdown(ms: number) {
   const parts = splitCountdown(ms);
   if (!parts) return null;
+  const months = Math.floor(parts.d / 30);
+  const remDays = parts.d % 30;
+  if (months > 0) return `${months}mo ${remDays}d`;
   if (parts.d > 0) return `${parts.d}d ${parts.h}h`;
-  return `${String(parts.h).padStart(2, '0')}:${String(parts.m).padStart(2, '0')}:${String(parts.s).padStart(2, '0')}`;
+  if (parts.h > 0) {
+    return `${String(parts.h).padStart(2, '0')}:${String(parts.m).padStart(2, '0')}:${String(parts.s).padStart(2, '0')}`;
+  }
+  return `${String(parts.m).padStart(2, '0')}:${String(parts.s).padStart(2, '0')}`;
 }
 
 function cleanSeasonName(raw?: string | null) {
@@ -376,22 +382,40 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [showNotifPrompt, setShowNotifPrompt] = useState(false);
+  const homeFade = useRef(new Animated.Value(0)).current;
+
 
   const loadData = useCallback(async () => {
     setLoadError('');
     try {
       if (token) apiClient.setToken(token);
-      const homeResult = await apiClient.get('/home');
+      let homeResult: any;
+      try {
+        homeResult = await apiClient.get('/home', { timeoutMs: 22000 });
+      } catch (firstErr: any) {
+        // Cold start / concurrent boot often times out once — retry before failing UI.
+        if (firstErr?.code === 'TIMEOUT' || firstErr?.status === 408 || firstErr?.status === 0) {
+          await new Promise((r) => setTimeout(r, 600));
+          homeResult = await apiClient.get('/home', { timeoutMs: 25000 });
+        } else {
+          throw firstErr;
+        }
+      }
       const data = homeResult?.data || homeResult;
       if (!data || (!data.newestQuizzes && !data.hottestQuizzes)) {
         setLoadError(t('home.loadError'));
-        setHomeData(null);
       } else {
         setHomeData(data);
+        Animated.timing(homeFade, {
+          toValue: 1,
+          duration: 320,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }).start();
         // Ranking aparte para no bloquear Inicio
         if (data.seasonRankingDeferred || !data.seasonRanking?.length) {
           apiClient
-            .get('/home/season-ranking')
+            .get('/home/season-ranking', { timeoutMs: 20000 })
             .then((rankRes) => {
               const rankData = rankRes?.data || rankRes;
               const rows =
@@ -429,12 +453,12 @@ export default function HomeScreen() {
         return;
       }
       setLoadError(error?.message || t('home.loadError'));
-      setHomeData(null);
+      // Keep previous homeData so a flaky first paint does not blank the screen.
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [t, token, logout]);
+  }, [t, token, logout, homeFade]);
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -549,6 +573,7 @@ export default function HomeScreen() {
     >
       <HomeHero upcomingCount={upcomingCount} seasonEndsLabel={seasonEndsLabel} />
 
+      <Animated.View style={{ opacity: homeFade, flexGrow: 1 }}>
       {loadError ? (
         <AppSection title={t('common.error')} accentIndex={3}>
           <View style={styles.errorBox}>
@@ -778,6 +803,7 @@ export default function HomeScreen() {
           }}
         />
       ) : null}
+      </Animated.View>
     </AppScreen>
     </>
   );

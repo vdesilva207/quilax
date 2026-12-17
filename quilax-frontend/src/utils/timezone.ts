@@ -166,21 +166,32 @@ export function getCountdown(toIso: string | Date, now = Date.now()): CountdownP
   }
 
   const totalSec = Math.floor(totalMs / 1000);
-  const days = Math.floor(totalSec / 86400);
+  const months = Math.floor(totalSec / (30 * 86400));
+  const daysTotal = Math.floor(totalSec / 86400);
+  const days = months > 0 ? Math.floor((totalSec % (30 * 86400)) / 86400) : daysTotal;
   const hours = Math.floor((totalSec % 86400) / 3600);
   const minutes = Math.floor((totalSec % 3600) / 60);
   const seconds = totalSec % 60;
 
   const parts: string[] = [];
-  if (days > 0) parts.push(`${days}d`);
-  parts.push(`${String(hours).padStart(2, '0')}h`);
-  parts.push(`${String(minutes).padStart(2, '0')}m`);
-  parts.push(`${String(seconds).padStart(2, '0')}s`);
+  if (months > 0) {
+    parts.push(`${months}mo`);
+    if (days > 0) parts.push(`${days}d`);
+    parts.push(`${String(hours).padStart(2, '0')}h`);
+  } else if (daysTotal > 0) {
+    parts.push(`${daysTotal}d`);
+    parts.push(`${String(hours).padStart(2, '0')}h`);
+    parts.push(`${String(minutes).padStart(2, '0')}m`);
+  } else {
+    parts.push(`${String(hours).padStart(2, '0')}h`);
+    parts.push(`${String(minutes).padStart(2, '0')}m`);
+    parts.push(`${String(seconds).padStart(2, '0')}s`);
+  }
 
   return {
     totalMs,
     started: false,
-    days,
+    days: daysTotal,
     hours,
     minutes,
     seconds,

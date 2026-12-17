@@ -433,8 +433,8 @@ if (process.env.NODE_ENV === 'production' && process.env.ENABLE_CLUSTERING === '
               console.log(`[bg] prisma migrate deploy exit=${code}`);
               // Soft-launch: seed calendar quizzes if empty, or upgrade Smoke TF packs.
               import("./services/softlaunchSeedService.js")
-                .then(({ seedSoftlaunchQuizzes }) => seedSoftlaunchQuizzes())
-                .then((result) => {
+                .then(async ({ seedSoftlaunchQuizzes, ensureDevTestQuiz }) => {
+                  const result = await seedSoftlaunchQuizzes();
                   if (result?.skipped) {
                     console.log(`[bg] softlaunch seed skipped: ${result.reason}`);
                   } else {
@@ -443,6 +443,15 @@ if (process.env.NODE_ENV === 'production' && process.env.ENABLE_CLUSTERING === '
                       result?.created?.map((q) => q.id)
                     );
                   }
+                  try {
+                    const smoke = await ensureDevTestQuiz();
+                    console.log(
+                      `[bg] dev test quiz ${smoke?.created ? "created" : "ready"} id=${smoke?.id}`
+                    );
+                  } catch (err) {
+                    console.error("[bg] ensureDevTestQuiz:", err?.message || err);
+                  }
+                  return result;
                 })
                 .catch((err) =>
                   console.error("[bg] softlaunch seed:", err?.message || err)

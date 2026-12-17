@@ -27,7 +27,7 @@ export const SOCKET_URL = rewriteLocalhostUrl(
 export const getApiUrl = (path) => `${API_BASE_URL}${path}`;
 
 /** Default so slow networks never leave the UI hung on an endless spinner. */
-const DEFAULT_TIMEOUT_MS = 12000;
+const DEFAULT_TIMEOUT_MS = 18000;
 
 class ApiClient {
   constructor(baseUrl) {

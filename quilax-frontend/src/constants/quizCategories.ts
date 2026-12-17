@@ -39,6 +39,7 @@ export const QUIZ_CATEGORY_COLORS: Record<string, { bg: string; border: string; 
   Gastronomía: { bg: '#FCF7F2', border: '#F0E2D4', text: '#8A6A50' },
   Idiomas: { bg: '#F2F8FA', border: '#D4E6EE', text: '#4A7080' },
   Cultura: { bg: '#F8F6F2', border: '#E8E2D4', text: '#6F6550' },
+  Entretenimiento: { bg: '#FAF4F8', border: '#ECDCE8', text: '#7A5870' },
   Videojuegos: { bg: '#F2F8FA', border: '#D6E8F0', text: '#4A7080' },
   Anime: { bg: '#FAF4F8', border: '#ECDCE8', text: '#7A5870' },
   Cómics: { bg: '#FBF6F2', border: '#EEDFD4', text: '#8A6550' },
@@ -46,23 +47,41 @@ export const QUIZ_CATEGORY_COLORS: Record<string, { bg: string; border: string; 
 
 const FALLBACK = { bg: '#F7F5F2', border: '#E6E1DA', text: '#6A655E' };
 
-export function getCategoryStyle(category?: string | null) {
-  if (!category) return FALLBACK;
-  const exact = QUIZ_CATEGORY_COLORS[category];
-  if (exact) return exact;
+const CATEGORY_ALIASES: Record<string, string> = {
+  entretenimiento: 'Entretenimiento',
+  entertainment: 'Entretenimiento',
+  cultura: 'Cultura',
+};
+
+function resolveCategoryKey(category?: string | null): string | null {
+  if (!category) return null;
+  const raw = String(category).trim();
+  if (!raw) return null;
+  if (QUIZ_CATEGORY_COLORS[raw]) return raw;
+  const alias = CATEGORY_ALIASES[raw.toLowerCase()];
+  if (alias) return alias;
   const key = Object.keys(QUIZ_CATEGORY_COLORS).find(
-    (k) => k.toLowerCase() === String(category).toLowerCase(),
+    (k) => k.toLowerCase() === raw.toLowerCase(),
   );
-  return key ? QUIZ_CATEGORY_COLORS[key] : FALLBACK;
+  return key || raw;
 }
 
-/** Label shown in UI; stored category value stays as API key (Spanish). */
+export function getCategoryStyle(category?: string | null) {
+  const key = resolveCategoryKey(category);
+  if (!key) return FALLBACK;
+  return QUIZ_CATEGORY_COLORS[key] || FALLBACK;
+}
+
+/** Label shown in UI; never leak raw i18n key paths like categories.foo */
 export function getCategoryLabel(
   category: string | null | undefined,
   t: (key: string, opts?: Record<string, unknown>) => string
 ) {
-  if (!category) return '';
-  return t(`categories.${category}`, { defaultValue: category });
+  const key = resolveCategoryKey(category);
+  if (!key) return '';
+  const translated = t(`categories.${key}`, { defaultValue: key });
+  if (!translated || translated.startsWith('categories.')) return key;
+  return translated;
 }
 
 export default QUIZ_CATEGORIES;

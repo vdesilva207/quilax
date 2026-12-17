@@ -98,13 +98,28 @@ function BreathDot() {
   );
 }
 
-/** mm:ss until PRE_START ends / quiz starts */
+/** Human countdown until PRE_START ends / quiz starts (months → seconds). */
 function formatLobbyCountdown(totalSeconds: number) {
   const s = Math.max(0, Math.floor(totalSeconds));
-  const m = Math.floor(s / 60);
-  const r = s % 60;
-  return `${m}:${String(r).padStart(2, '0')}`;
+  const months = Math.floor(s / (30 * 86400));
+  const days = Math.floor((s % (30 * 86400)) / 86400);
+  const hours = Math.floor((s % 86400) / 3600);
+  const minutes = Math.floor((s % 3600) / 60);
+  const seconds = s % 60;
+  if (months > 0) {
+    return `${months} mes${months === 1 ? '' : 'es'} ${days}d ${hours}h`;
+  }
+  if (days > 0) {
+    return `${days}d ${String(hours).padStart(2, '0')}h ${String(minutes).padStart(2, '0')}m`;
+  }
+  if (hours > 0) {
+    return `${hours}h ${String(minutes).padStart(2, '0')}m ${String(seconds).padStart(2, '0')}s`;
+  }
+  return `${minutes}:${String(seconds).padStart(2, '0')}`;
 }
+
+/** Only nag "come back" when the real lobby window is close. */
+const LOBBY_RETURN_MAX_MS = 3 * 60 * 1000;
 
 function AnswerTimer({ secondsRemaining }: { secondsRemaining: number | null }) {
   return (
@@ -408,6 +423,8 @@ export default function QuizRunView({ runId }: QuizRunViewProps) {
         const msLeft = Number.isFinite(untilMs)
           ? Math.max(1, untilMs - Date.now())
           : 30_000;
+        // Far placeholder schedules must NOT spam "come back" alerts.
+        if (msLeft > LOBBY_RETURN_MAX_MS) return;
         const delaySeconds = Math.max(1, Math.min(30, Math.floor(msLeft / 1000) - 1));
         void scheduleLobbyReturnNotification({
           runId: numericRunId,
@@ -892,16 +909,18 @@ export default function QuizRunView({ runId }: QuizRunViewProps) {
                     const msLeft = Number.isFinite(until)
                       ? Math.max(1, until - Date.now())
                       : 30_000;
-                    const delaySeconds = Math.max(
-                      1,
-                      Math.min(30, Math.floor(msLeft / 1000) - 1)
-                    );
-                    void scheduleLobbyReturnNotification({
-                      runId: numericRunId,
-                      delaySeconds,
-                      title: t('quizPlay.lobbyReturnNotifTitle'),
-                      body: t('quizPlay.lobbyReturnNotifBody'),
-                    });
+                    if (msLeft <= LOBBY_RETURN_MAX_MS) {
+                      const delaySeconds = Math.max(
+                        1,
+                        Math.min(30, Math.floor(msLeft / 1000) - 1)
+                      );
+                      void scheduleLobbyReturnNotification({
+                        runId: numericRunId,
+                        delaySeconds,
+                        title: t('quizPlay.lobbyReturnNotifTitle'),
+                        body: t('quizPlay.lobbyReturnNotifBody'),
+                      });
+                    }
                     setHideTabBar(false);
                     router.replace('/(app)');
                   }}
