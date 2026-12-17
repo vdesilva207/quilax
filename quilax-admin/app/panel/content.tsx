@@ -42,7 +42,7 @@ export default function ContentScreen() {
     setLoading(true);
     const result = await adminService.getSiteContent(key);
     if (result.success) {
-      setBody(result.data?.body || '');
+      setBody(result.data?.body || result.data?.data?.body || '');
     } else {
       Alert.alert('Error', result.error || 'No se pudo cargar');
     }

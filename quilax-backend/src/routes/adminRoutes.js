@@ -2277,48 +2277,86 @@ router.post("/support/:ticketId/assign", async (req, res) => {
 
 /*
 ====================================
-GESTIÓN DE KYC ENHANCED
+KYC / Stripe Identity (app uses idVerified)
 GET /admin/kyc
+POST /admin/kyc/:kycId/approve|reject
 ====================================
 */
 router.get("/kyc", async (req, res) => {
   try {
-    const { status, documentType, page = 1, limit = 20 } = req.query;
+    const { status, page = 1, limit = 40 } = req.query;
+    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const take = parseInt(limit) || 40;
+    const statusFilter = String(status || "").toUpperCase();
 
-    const where = {};
-    if (status) where.status = status;
-    if (documentType) where.documentType = documentType;
+    const identityWhere = {
+      OR: [
+        { stripeIdentitySessionId: { not: null } },
+        { idVerified: true },
+        { idDocumentUrl: { not: null } },
+      ],
+    };
+    if (statusFilter === "PENDING") identityWhere.idVerified = false;
+    if (statusFilter === "APPROVED") identityWhere.idVerified = true;
 
-    const skip = (page - 1) * limit;
+    const identityUsers = await prisma.user.findMany({
+      where: identityWhere,
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        idVerified: true,
+        idVerifiedAt: true,
+        stripeIdentitySessionId: true,
+        idDocumentUrl: true,
+        idDocumentType: true,
+        createdAt: true,
+        livenessCompletedAt: true,
+      },
+      orderBy: [{ idVerified: "asc" }, { createdAt: "desc" }],
+      take: 120,
+    });
 
-    const [documents, total] = await Promise.all([
-      prisma.enhancedKyc.findMany({
-        where,
-        include: {
-          user: {
-            select: {
-              id: true,
-              username: true,
-              email: true
-            }
-          }
-        },
-        orderBy: { createdAt: 'desc' },
-        skip,
-        take: parseInt(limit)
-      }),
-      prisma.enhancedKyc.count({ where })
-    ]);
+    let documents = identityUsers.map((u) => ({
+      id: u.id,
+      source: "IDENTITY",
+      documentType: u.idDocumentType || "STRIPE_IDENTITY",
+      documentUrl: u.idDocumentUrl || "",
+      status: u.idVerified ? "APPROVED" : "PENDING",
+      createdAt: u.idVerifiedAt || u.livenessCompletedAt || u.createdAt,
+      sessionId: u.stripeIdentitySessionId || null,
+      user: { id: u.id, username: u.username, email: u.email },
+    }));
+
+    const enhWhere = {};
+    if (statusFilter) enhWhere.status = statusFilter;
+    const enhanced = await prisma.enhancedKyc.findMany({
+      where: enhWhere,
+      include: { user: { select: { id: true, username: true, email: true } } },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+    });
+    documents = documents.concat(
+      enhanced.map((d) => ({
+        id: d.id,
+        source: "ENHANCED",
+        documentType: d.documentType,
+        documentUrl: d.documentUrl,
+        status: d.status,
+        createdAt: d.createdAt,
+        user: d.user,
+      }))
+    );
+
+    if (statusFilter) documents = documents.filter((d) => d.status === statusFilter);
+    documents.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    const total = documents.length;
+    documents = documents.slice(skip, skip + take);
 
     res.json({
       success: true,
       documents,
-      pagination: {
-        page: parseInt(page),
-        limit: parseInt(limit),
-        total,
-        totalPages: Math.ceil(total / limit)
-      }
+      pagination: { page: parseInt(page), limit: take, total, totalPages: Math.ceil(total / take) || 1 },
     });
   } catch (error) {
     console.error("Error getting KYC documents:", error);
@@ -2326,85 +2364,64 @@ router.get("/kyc", async (req, res) => {
   }
 });
 
-/*
-====================================
-APROBAR DOCUMENTO KYC
-POST /admin/kyc/:kycId/approve
-====================================
-*/
 router.post("/kyc/:kycId/approve", async (req, res) => {
   try {
     const kycId = parseInt(req.params.kycId);
+    const source = String(req.body?.source || "").toUpperCase();
+
+    if (source !== "ENHANCED") {
+      const user = await prisma.user.findUnique({ where: { id: kycId } });
+      if (user) {
+        const updated = await prisma.user.update({
+          where: { id: kycId },
+          data: { idVerified: true, idVerifiedAt: new Date() },
+          select: { id: true, username: true, email: true, idVerified: true },
+        });
+        return res.json({ success: true, kyc: { id: updated.id, source: "IDENTITY", status: "APPROVED", user: updated } });
+      }
+    }
 
     const kyc = await prisma.enhancedKyc.update({
       where: { id: kycId },
-      data: {
-        status: 'APPROVED',
-        verifiedAt: new Date()
-      },
-      include: {
-        user: {
-          select: {
-            id: true,
-            username: true,
-            email: true
-          }
-        }
-      }
+      data: { status: "APPROVED", verifiedAt: new Date() },
+      include: { user: { select: { id: true, username: true, email: true } } },
     });
-
-    // Marcar usuario como verificado
     await prisma.user.update({
       where: { id: kyc.userId },
-      data: { isBankVerified: true }
+      data: { idVerified: true, idVerifiedAt: new Date(), isBankVerified: true },
     });
-
-    res.json({
-      success: true,
-      kyc
-    });
+    res.json({ success: true, kyc: { ...kyc, source: "ENHANCED" } });
   } catch (error) {
     console.error("Error approving KYC:", error);
     res.status(500).json({ error: "Error al aprobar documento KYC" });
   }
 });
 
-/*
-====================================
-RECHAZAR DOCUMENTO KYC
-POST /admin/kyc/:kycId/reject
-====================================
-*/
 router.post("/kyc/:kycId/reject", async (req, res) => {
   try {
     const kycId = parseInt(req.params.kycId);
-    const { reason } = req.body;
+    const { reason } = req.body || {};
+    const source = String(req.body?.source || "").toUpperCase();
+    if (!reason) return res.status(400).json({ error: "Motivo de rechazo requerido" });
 
-    if (!reason) {
-      return res.status(400).json({ error: "Motivo de rechazo requerido" });
+    if (source !== "ENHANCED") {
+      const user = await prisma.user.findUnique({ where: { id: kycId } });
+      if (user) {
+        const updated = await prisma.user.update({
+          where: { id: kycId },
+          data: { idVerified: false, idVerifiedAt: null, stripeIdentitySessionId: null },
+          select: { id: true, username: true, email: true, idVerified: true },
+        });
+        return res.json({ success: true, kyc: { id: updated.id, source: "IDENTITY", status: "REJECTED", reason, user: updated } });
+      }
     }
 
     const kyc = await prisma.enhancedKyc.update({
       where: { id: kycId },
-      data: {
-        status: 'REJECTED',
-        rejectionReason: reason
-      },
-      include: {
-        user: {
-          select: {
-            id: true,
-            username: true,
-            email: true
-          }
-        }
-      }
+      data: { status: "REJECTED", rejectionReason: reason },
+      include: { user: { select: { id: true, username: true, email: true } } },
     });
-
-    res.json({
-      success: true,
-      kyc
-    });
+    res.json({ success: true, kyc: { ...kyc, source: "ENHANCED" } });
   } catch (error) {
     console.error("Error rejecting KYC:", error);
     res.status(500).json({ error: "Error al rechazar documento KYC" });
@@ -3439,5 +3456,164 @@ router.get("/payments", async (req, res) => {
     res.status(500).json({ success: false, error: error.message });
   }
 });
+
+
+/*
+====================================
+RESPONDER MENSAJE DE USUARIO (ADMIN)
+POST /admin/messages/inbox/:id/reply
+====================================
+*/
+router.post("/messages/inbox/:id/reply", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const reply = String(req.body?.reply || "").trim();
+    if (!reply) return res.status(400).json({ success: false, error: "Respuesta requerida" });
+
+    const original = await prisma.adminMessage.findUnique({ where: { id } });
+    if (!original) return res.status(404).json({ success: false, error: "Mensaje no encontrado" });
+
+    const subject = original.subject?.startsWith("Re:")
+      ? original.subject
+      : `Re: ${original.subject || "Soporte"}`;
+
+    await prisma.$transaction([
+      prisma.adminMessage.create({
+        data: {
+          userId: original.userId,
+          recipientType: "USER",
+          subject,
+          message: reply,
+          status: "UNREAD",
+        },
+      }),
+      prisma.adminMessage.update({ where: { id }, data: { status: "RESPONDED" } }),
+    ]);
+
+    try {
+      await prisma.notification.create({
+        data: {
+          userId: original.userId,
+          type: "ADMIN_MESSAGE",
+          title: "Respuesta de Quilax",
+          body: reply.slice(0, 180),
+          data: { subject, fromAdmin: true },
+        },
+      });
+    } catch { /* optional */ }
+
+    res.json({ success: true, message: "Respuesta enviada" });
+  } catch (error) {
+    console.error("Error replying to inbox message:", error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+router.get("/messages/workers", async (req, res) => {
+  try {
+    const workers = await prisma.user.findMany({
+      where: { role: { in: ["ADMIN", "ADMIN_WORKER"] }, isBanned: false },
+      select: { id: true, username: true, email: true, role: true },
+      orderBy: { username: "asc" },
+      take: 100,
+    });
+    res.json({ success: true, workers });
+  } catch (error) {
+    console.error("Error listing workers:", error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+router.post("/quizzes/reports/:reportId/review", async (req, res) => {
+  try {
+    const reportId = parseInt(req.params.reportId);
+    const statusIn = String(req.body?.status || "").toUpperCase();
+    const action = String(req.body?.action || "").toUpperCase();
+    if (!["APPROVED", "DISMISSED", "REJECTED", "RESOLVED"].includes(statusIn)) {
+      return res.status(400).json({ error: "status inválido" });
+    }
+    const report = await prisma.quizReport.findUnique({ where: { id: reportId } });
+    if (!report) return res.status(404).json({ error: "Reporte no encontrado" });
+
+    const storedStatus = statusIn === "DISMISSED" ? "REJECTED" : statusIn === "APPROVED" ? "APPROVED" : statusIn;
+    if (statusIn === "APPROVED" && action === "CANCEL_QUIZ") {
+      await prisma.quiz.update({ where: { id: report.quizId }, data: { status: "REJECTED" } });
+    }
+    const updated = await prisma.quizReport.update({
+      where: { id: reportId },
+      data: { status: storedStatus, reviewedAt: new Date() },
+    });
+    res.json({ success: true, report: updated });
+  } catch (error) {
+    console.error("Error reviewing quiz report:", error);
+    res.status(500).json({ error: "Error al revisar reporte" });
+  }
+});
+
+router.get("/site-content/:key", async (req, res) => {
+  try {
+    const key = String(req.params.key || "");
+    if (!["legal.terms", "legal.privacy"].includes(key)) {
+      return res.status(400).json({ error: "key no permitida" });
+    }
+    const { getSiteContent, getSiteContentMeta } = await import("../services/siteContentService.js");
+    const body = (await getSiteContent(key, "")) || "";
+    const meta = await getSiteContentMeta(key);
+    res.json({ success: true, key, body, data: { body }, meta });
+  } catch (error) {
+    console.error("site-content get:", error);
+    res.status(500).json({ error: "Error al obtener contenido" });
+  }
+});
+
+router.put("/site-content/:key", async (req, res) => {
+  try {
+    const key = String(req.params.key || "");
+    if (!["legal.terms", "legal.privacy"].includes(key)) {
+      return res.status(400).json({ error: "key no permitida" });
+    }
+    const body = String(req.body?.body ?? "");
+    const { setSiteContent } = await import("../services/siteContentService.js");
+    await setSiteContent(key, body, req.user?.id || null);
+    res.json({ success: true, key, body, data: { body } });
+  } catch (error) {
+    console.error("site-content put:", error);
+    res.status(500).json({ error: "Error al guardar contenido" });
+  }
+});
+
+router.get("/iap/purchases", async (req, res) => {
+  try {
+    const { status, store, page = 1, limit = 40 } = req.query;
+    const where = {};
+    if (status) where.status = String(status).toUpperCase();
+    if (store) where.store = String(store).toUpperCase();
+    const take = Math.min(parseInt(limit) || 40, 100);
+    const skip = (parseInt(page) - 1) * take;
+    const [rows, total] = await Promise.all([
+      prisma.iapPurchase.findMany({
+        where,
+        select: {
+          id: true, userId: true, store: true, productId: true,
+          storeTransactionId: true, creditsGranted: true, status: true,
+          failureReason: true, createdAt: true, creditedAt: true,
+          user: { select: { id: true, email: true, username: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        skip, take,
+      }),
+      prisma.iapPurchase.count({ where }),
+    ]);
+    res.json({
+      success: true,
+      purchases: rows,
+      pagination: { page: parseInt(page), limit: take, total, totalPages: Math.ceil(total / take) || 1 },
+    });
+  } catch (error) {
+    console.error("iap purchases:", error);
+    res.status(500).json({ error: "Error al listar compras IAP" });
+  }
+});
+
 
 export default router;

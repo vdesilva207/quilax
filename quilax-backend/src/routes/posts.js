@@ -206,6 +206,19 @@ router.post("/:id/report", auth, async (req, res) => {
       .filter(Boolean)
       .join("\n");
 
+    try {
+      await prisma.postReport.create({
+        data: {
+          postId,
+          reporterId: req.user.id,
+          reason: String(reason),
+          description: description ? String(description) : null,
+        },
+      });
+    } catch (err) {
+      console.warn("postReport create:", err?.message || err);
+    }
+
     if (admins.length > 0) {
       await prisma.notification.createMany({
         data: admins.map((a) => ({
@@ -232,4 +245,114 @@ router.post("/:id/report", auth, async (req, res) => {
   }
 });
 
+
+function requireAdmin(req, res, next) {
+  if (!req.user || !["ADMIN", "ADMIN_WORKER"].includes(req.user.role)) {
+    return res.status(403).json({ error: "Admin required" });
+  }
+  next();
+}
+
+/**
+ * Moderation queue
+ * GET /moderation/queue?filter=&limit=
+ */
+router.get("/moderation/queue", auth, requireAdmin, async (req, res) => {
+  try {
+    const filter = String(req.query.filter || "all");
+    const limit = Math.min(parseInt(req.query.limit) || 40, 100);
+    const where = {};
+    if (filter === "unreviewed") {
+      where.moderationReviewedAt = null;
+      where.status = "ACTIVE";
+    } else if (filter === "reported") {
+      where.reports = { some: {} };
+      where.status = { in: ["ACTIVE", "HIDDEN"] };
+    } else if (filter === "hidden") {
+      where.status = { in: ["HIDDEN", "DELETED"] };
+    } else if (filter === "ai_flagged") {
+      where.status = "ACTIVE";
+      where.moderationReviewedAt = null;
+    } else {
+      where.status = { in: ["ACTIVE", "HIDDEN", "DELETED"] };
+    }
+
+    const posts = await prisma.post.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      take: limit,
+      include: {
+        user: {
+          select: { id: true, username: true, email: true, fullName: true, profilePhoto: true },
+        },
+        reports: {
+          orderBy: { createdAt: "desc" },
+          take: 10,
+          include: {
+            reporter: { select: { id: true, username: true } },
+          },
+        },
+        _count: { select: { reports: true } },
+      },
+    });
+
+    res.json({
+      success: true,
+      posts: posts.map((p) => ({
+        ...p,
+        aiFlagged: false,
+        aiFlagReason: null,
+      })),
+    });
+  } catch (error) {
+    console.error("moderation queue:", error);
+    res.status(500).json({ error: "Error al cargar cola de moderación" });
+  }
+});
+
+/**
+ * Moderation action
+ * POST /moderation/:postId/action  { action: allow|remove, reason? }
+ */
+router.post("/moderation/:postId/action", auth, requireAdmin, async (req, res) => {
+  try {
+    const postId = parseInt(req.params.postId);
+    const action = String(req.body?.action || "").toLowerCase();
+    const reason = req.body?.reason ? String(req.body.reason) : null;
+    if (!["allow", "remove"].includes(action)) {
+      return res.status(400).json({ error: "action inválida" });
+    }
+
+    const post = await prisma.post.findUnique({ where: { id: postId } });
+    if (!post) return res.status(404).json({ error: "Post no encontrado" });
+
+    if (action === "allow") {
+      const updated = await prisma.post.update({
+        where: { id: postId },
+        data: {
+          status: "ACTIVE",
+          moderationReviewedAt: new Date(),
+          hiddenReason: null,
+        },
+      });
+      return res.json({ success: true, post: updated });
+    }
+
+    const updated = await prisma.post.update({
+      where: { id: postId },
+      data: {
+        status: "DELETED",
+        moderationReviewedAt: new Date(),
+        hiddenReason: reason || "Eliminada por moderación",
+      },
+    });
+    res.json({ success: true, post: updated });
+  } catch (error) {
+    console.error("moderation action:", error);
+    res.status(500).json({ error: "Error al moderar post" });
+  }
+});
+
+
 export default router;
+

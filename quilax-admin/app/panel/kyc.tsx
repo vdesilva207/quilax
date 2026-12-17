@@ -7,6 +7,7 @@ import apiClient from '@/lib/api';
 
 interface KYCDocument {
   id: number;
+  source?: string;
   documentType: string;
   documentUrl: string;
   status: string;
@@ -62,9 +63,9 @@ export default function KYCScreen() {
     }
   };
 
-  const handleApprove = async (kycId: number) => {
+  const handleApprove = async (kycId: number, source?: string) => {
     try {
-      const data = await apiClient.post(`/admin/kyc/${kycId}/approve`);
+      const data = await apiClient.post(`/admin/kyc/${kycId}/approve`, { source: source || 'IDENTITY' });
 
       if (data.success) {
         Alert.alert('Éxito', 'Documento aprobado');
@@ -77,7 +78,7 @@ export default function KYCScreen() {
     }
   };
 
-  const handleReject = async (kycId: number) => {
+  const handleReject = async (kycId: number, source?: string) => {
     Alert.prompt(
       'Rechazar documento',
       'Motivo del rechazo:',
@@ -85,7 +86,7 @@ export default function KYCScreen() {
         if (!reason) return;
 
         try {
-          const data = await apiClient.post(`/admin/kyc/${kycId}/reject`, { reason });
+          const data = await apiClient.post(`/admin/kyc/${kycId}/reject`, { reason, source: source || 'IDENTITY' });
 
           if (data.success) {
             Alert.alert('Éxito', 'Documento rechazado');
@@ -117,7 +118,7 @@ export default function KYCScreen() {
         end={{ x: 1, y: 1 }}
       >
         <View style={styles.headerContent}>
-          <Text style={styles.title}>KYC Enhanced</Text>
+          <Text style={styles.title}>KYC / Identity</Text>
           <Text style={styles.subtitle}>Verificación de identidad</Text>
         </View>
       </LinearGradient>
@@ -156,7 +157,7 @@ export default function KYCScreen() {
         {documents.map((doc) => (
           <View key={doc.id} style={styles.documentCard}>
             <View style={styles.documentHeader}>
-              <Text style={styles.documentType}>{doc.documentType}</Text>
+              <Text style={styles.documentType}>{doc.source ? `${doc.source} · ` : ''}{doc.documentType}</Text>
               <View style={[styles.statusBadge, { backgroundColor: getStatusColor(doc.status) }]}>
                 <Text style={styles.statusText}>{doc.status}</Text>
               </View>
@@ -181,13 +182,13 @@ export default function KYCScreen() {
               <View style={styles.actionButtons}>
                 <Pressable
                   style={[styles.actionButton, styles.approveButton]}
-                  onPress={() => handleApprove(doc.id)}
+                  onPress={() => handleApprove(doc.id, doc.source)}
                 >
                   <Text style={styles.actionButtonText}>Aprobar</Text>
                 </Pressable>
                 <Pressable
                   style={[styles.actionButton, styles.rejectButton]}
-                  onPress={() => handleReject(doc.id)}
+                  onPress={() => handleReject(doc.id, doc.source)}
                 >
                   <Text style={styles.actionButtonText}>Rechazar</Text>
                 </Pressable>

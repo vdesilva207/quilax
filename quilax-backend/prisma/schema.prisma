@@ -98,10 +98,11 @@ model User {
   followers             Follow[] @relation("Followers")
   following             Follow[] @relation("Following")
   quizReports           QuizReport[] @relation("QuizReports")
+  postReports           PostReport[] @relation("PostReports")
+  posts                 Post[]
   adminMessages         AdminMessage[]
   sentAdminMessages    AdminInternalMessage[] @relation("SentAdminMessages")
   pushTokens            PushToken[]
-  posts                 Post[]
 }
 
 model PushToken {
@@ -117,16 +118,35 @@ model PushToken {
 }
 
 model Post {
-  id        Int      @id @default(autoincrement())
-  userId    Int
-  text      String?
-  imageUrl  String?
-  status    String   @default("ACTIVE")
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                   Int          @id @default(autoincrement())
+  userId               Int
+  text                 String?
+  imageUrl             String?
+  status               String       @default("ACTIVE") // ACTIVE | DELETED | HIDDEN
+  moderationReviewedAt DateTime?
+  hiddenReason         String?
+  createdAt            DateTime     @default(now())
+  user                 User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reports              PostReport[]
 
   @@index([userId])
   @@index([status])
+  @@index([createdAt])
+  @@index([moderationReviewedAt])
+}
+
+model PostReport {
+  id          Int      @id @default(autoincrement())
+  postId      Int
+  reporterId  Int
+  reason      String
+  description String?
+  createdAt   DateTime @default(now())
+  post        Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  reporter    User     @relation("PostReports", fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
+  @@index([reporterId])
   @@index([createdAt])
 }
 
