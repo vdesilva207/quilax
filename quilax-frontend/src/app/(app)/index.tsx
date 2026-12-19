@@ -257,12 +257,19 @@ function SeasonBlock({
   const gradientColors = [APP_GRADIENT[0], APP_GRADIENT[1], accent, '#B91C1C'] as const;
 
   const tiles = parts
-    ? [
-        { value: parts.d, label: t('home.countdownDay') },
-        { value: parts.h, label: t('home.countdownHour') },
-        { value: parts.m, label: t('home.countdownMin') },
-        { value: parts.s, label: t('home.countdownSec') },
-      ]
+    ? parts.d >= 30
+      ? [
+          { value: Math.floor(parts.d / 30), label: t('home.countdownMonth', { defaultValue: 'mo' }) },
+          { value: parts.d % 30, label: t('home.countdownDay') },
+          { value: parts.h, label: t('home.countdownHour') },
+          { value: parts.m, label: t('home.countdownMin') },
+        ]
+      : [
+          { value: parts.d, label: t('home.countdownDay') },
+          { value: parts.h, label: t('home.countdownHour') },
+          { value: parts.m, label: t('home.countdownMin') },
+          { value: parts.s, label: t('home.countdownSec') },
+        ]
     : null;
 
   return (
@@ -454,6 +461,12 @@ export default function HomeScreen() {
       }
       setLoadError(error?.message || t('home.loadError'));
       // Keep previous homeData so a flaky first paint does not blank the screen.
+      Animated.timing(homeFade, {
+        toValue: 1,
+        duration: 220,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }).start();
     } finally {
       setLoading(false);
       setRefreshing(false);
