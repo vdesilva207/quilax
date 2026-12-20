@@ -2152,7 +2152,7 @@ router.get("/support/:ticketId", async (req, res) => {
         },
         messages: {
           include: {
-            sender: {
+            user: {
               select: {
                 id: true,
                 username: true,
@@ -2188,27 +2188,64 @@ POST /admin/support/:ticketId/respond
 router.post("/support/:ticketId/respond", async (req, res) => {
   try {
     const ticketId = parseInt(req.params.ticketId);
-    const { message } = req.body;
+    const content = String(req.body?.message || req.body?.content || "").trim();
     const adminId = req.user.id;
 
-    if (!message) {
+    if (!Number.isFinite(ticketId)) {
+      return res.status(400).json({ error: "Ticket inválido" });
+    }
+    if (!content) {
       return res.status(400).json({ error: "Mensaje requerido" });
     }
 
-    // Crear mensaje de respuesta
+    const ticket = await prisma.supportTicket.findUnique({
+      where: { id: ticketId },
+      select: { id: true, userId: true, status: true },
+    });
+    if (!ticket) {
+      return res.status(404).json({ error: "Ticket no encontrado" });
+    }
+    if (ticket.status === "CLOSED") {
+      return res.status(400).json({ error: "El ticket está cerrado" });
+    }
+
     const supportMessage = await prisma.supportMessage.create({
       data: {
         ticketId,
-        senderId: adminId,
-        message
-      }
+        userId: adminId,
+        content,
+        isFromAdmin: true,
+      },
     });
 
-    // Actualizar estado del ticket si estaba cerrado
     await prisma.supportTicket.update({
       where: { id: ticketId },
-      data: { status: 'IN_PROGRESS' }
+      data: { status: "IN_PROGRESS" },
     });
+
+    try {
+      await prisma.notification.create({
+        data: {
+          userId: ticket.userId,
+          type: "SUPPORT_REPLY",
+          title: "Respuesta de soporte",
+          body: content.slice(0, 180),
+          data: { ticketId },
+        },
+      });
+    } catch {
+      /* optional */
+    }
+
+    try {
+      const { getIO } = await import("../socket.js");
+      getIO().to(`user:${ticket.userId}`).emit("support:new-message", {
+        ticketId,
+        message: supportMessage,
+      });
+    } catch {
+      /* socket optional */
+    }
 
     res.json({
       success: true,
@@ -2229,15 +2266,34 @@ POST /admin/support/:ticketId/close
 router.post("/support/:ticketId/close", async (req, res) => {
   try {
     const ticketId = parseInt(req.params.ticketId);
-    const { resolution } = req.body;
+    if (!Number.isFinite(ticketId)) {
+      return res.status(400).json({ error: "Ticket inválido" });
+    }
 
-    await prisma.supportTicket.update({
+    const existing = await prisma.supportTicket.findUnique({
+      where: { id: ticketId },
+      select: { id: true, userId: true },
+    });
+    if (!existing) {
+      return res.status(404).json({ error: "Ticket no encontrado" });
+    }
+
+    const ticket = await prisma.supportTicket.update({
       where: { id: ticketId },
       data: {
-        status: 'CLOSED',
-        resolution: resolution || 'Resuelto por admin'
+        status: "CLOSED",
+        closedAt: new Date(),
       }
     });
+
+    try {
+      const { getIO } = await import("../socket.js");
+      getIO().to(`user:${ticket.userId}`).emit("support:ticket-closed", {
+        ticketId,
+      });
+    } catch {
+      /* socket optional */
+    }
 
     res.json({
       success: true,

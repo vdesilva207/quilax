@@ -90,33 +90,35 @@ export default function TicketDetailScreen() {
             {ticket.category ? ` · ${ticket.category}` : ''}
           </Text>
 
-          {messages.length === 0 ? (
-            <AppCard>
-              <Text style={styles.body}>{ticket.description}</Text>
-            </AppCard>
-          ) : (
-            messages.map((m: any) => (
-              <View
-                key={m.id}
-                style={[styles.bubble, m.isFromAdmin ? styles.bubbleAdmin : styles.bubbleUser]}
+          {ticket.description ? (
+            <View style={[styles.bubble, styles.bubbleUser]}>
+              <Text style={[styles.bubbleWho, styles.bubbleUserWho]}>
+                {t('settings.tickets.detail.youName')}
+              </Text>
+              <Text style={[styles.bubbleText, styles.bubbleUserText]}>{ticket.description}</Text>
+            </View>
+          ) : null}
+          {messages.map((m: any) => (
+            <View
+              key={m.id}
+              style={[styles.bubble, m.isFromAdmin ? styles.bubbleAdmin : styles.bubbleUser]}
+            >
+              <Text style={[styles.bubbleWho, !m.isFromAdmin && styles.bubbleUserWho]}>
+                {m.isFromAdmin ? t('settings.tickets.detail.supportName') : t('settings.tickets.detail.youName')}
+              </Text>
+              <Text
+                style={[
+                  styles.bubbleText,
+                  m.isFromAdmin ? styles.bubbleTextAdmin : styles.bubbleUserText,
+                ]}
               >
-                <Text style={[styles.bubbleWho, !m.isFromAdmin && styles.bubbleUserWho]}>
-                  {m.isFromAdmin ? t('settings.tickets.detail.supportName') : t('settings.tickets.detail.youName')}
-                </Text>
-                <Text
-                  style={[
-                    styles.bubbleText,
-                    m.isFromAdmin ? styles.bubbleTextAdmin : styles.bubbleUserText,
-                  ]}
-                >
-                  {m.content}
-                </Text>
-                <Text style={[styles.bubbleTime, !m.isFromAdmin && styles.bubbleUserTime]}>
-                  {m.createdAt ? new Date(m.createdAt).toLocaleString(dateLocale) : ''}
-                </Text>
-              </View>
-            ))
-          )}
+                {m.content}
+              </Text>
+              <Text style={[styles.bubbleTime, !m.isFromAdmin && styles.bubbleUserTime]}>
+                {m.createdAt ? new Date(m.createdAt).toLocaleString(dateLocale) : ''}
+              </Text>
+            </View>
+          ))}
 
           {closed ? (
             <Text style={styles.closed}>{t('settings.tickets.detail.closedNotice')}</Text>

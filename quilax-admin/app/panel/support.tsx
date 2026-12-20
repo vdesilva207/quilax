@@ -7,6 +7,7 @@ import {
   Pressable,
   ActivityIndicator,
   Alert,
+  Platform,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors, Spacing, titleTypeface } from '@/constants/theme';
@@ -14,6 +15,15 @@ import { AppScreen, AppHeader, AppSection, AppCard } from '@/components/ui/AppSc
 import { GradientButton } from '@/components/ui/GradientButton';
 import { brandGradientProps } from '@/constants/gradients';
 import adminService from '@/services/adminService';
+
+function notify(title: string, message?: string) {
+  const text = message ? `${title}\n${message}` : title;
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    window.alert(text);
+    return;
+  }
+  Alert.alert(title, message);
+}
 
 type TicketStatus = 'OPEN' | 'IN_PROGRESS' | 'CLOSED';
 
@@ -44,6 +54,7 @@ export default function SupportScreen() {
   const [detail, setDetail] = useState<SupportTicket | null>(null);
   const [replyDrafts, setReplyDrafts] = useState<Record<number, string>>({});
   const [busyTicketId, setBusyTicketId] = useState<number | null>(null);
+  const [detailError, setDetailError] = useState<string | null>(null);
 
   const loadTickets = useCallback(async () => {
     setLoading(true);
@@ -53,7 +64,7 @@ export default function SupportScreen() {
     if (result.success) {
       setTickets(result.data?.tickets ?? []);
     } else {
-      Alert.alert('Error', result.error || 'No se pudieron cargar los tickets');
+      notify('Error', result.error || 'No se pudieron cargar los tickets');
     }
     setLoading(false);
   }, [statusFilter]);
@@ -66,21 +77,26 @@ export default function SupportScreen() {
     if (expandedId === ticketId) {
       setExpandedId(null);
       setDetail(null);
+      setDetailError(null);
       return;
     }
     setExpandedId(ticketId);
+    setDetail(null);
+    setDetailError(null);
     const result = await adminService.getSupportTicket(ticketId);
     if (result.success) {
       setDetail(result.data?.ticket || null);
     } else {
-      Alert.alert('Error', result.error || 'No se pudo abrir el ticket');
+      const error = result.error || 'No se pudo abrir el ticket';
+      setDetailError(error);
+      notify('Error', error);
     }
   };
 
   const handleRespond = async (ticketId: number) => {
     const message = (replyDrafts[ticketId] || '').trim();
     if (!message) {
-      Alert.alert('Escribe una respuesta');
+      notify('Escribe una respuesta');
       return;
     }
     setBusyTicketId(ticketId);
@@ -93,7 +109,7 @@ export default function SupportScreen() {
       if (refreshed.success) setDetail(refreshed.data?.ticket || null);
       loadTickets();
     } else {
-      Alert.alert('Error', result.error || 'No se pudo enviar');
+      notify('Error', result.error || 'No se pudo enviar');
     }
   };
 
@@ -106,7 +122,7 @@ export default function SupportScreen() {
       setDetail(null);
       loadTickets();
     } else {
-      Alert.alert('Error', result.error || 'No se pudo cerrar');
+      notify('Error', result.error || 'No se pudo cerrar');
     }
   };
 
@@ -180,10 +196,18 @@ export default function SupportScreen() {
 
                 {isOpen ? (
                   <View style={styles.thread}>
-                    {!detail ? (
+                    {detailError ? (
+                      <Text style={styles.errorText}>{detailError}</Text>
+                    ) : !detail ? (
                       <ActivityIndicator color={Colors.light.primary} />
                     ) : (
                       <>
+                        {detail.description ? (
+                          <View style={[styles.bubble, styles.bubbleUser]}>
+                            <Text style={styles.bubbleWho}>Usuario</Text>
+                            <Text style={styles.bubbleText}>{detail.description}</Text>
+                          </View>
+                        ) : null}
                         {(detail.messages || []).map((m) => (
                           <View
                             key={m.id}
@@ -302,4 +326,5 @@ const styles = StyleSheet.create({
   },
   closeBtnText: { color: Colors.light.error, fontWeight: '700' },
   buttonDisabled: { opacity: 0.5 },
+  errorText: { color: Colors.light.error, fontWeight: '600', lineHeight: 20 },
 });
